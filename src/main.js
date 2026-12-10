@@ -1666,7 +1666,7 @@ window.customCards.push({
   name: "HTRN Weather Chart Card",
   description: "A custom weather card with chart.",
   preview: true,
-  documentationURL: "https://github.com/fancygaphtrn/htrn-weather-chart-card",
+  documentationURL: "https://github.com/fancygaphtrn/htrn-weather-chart-card"
 });
 
 // Claude 2026-12-09: log the card name and version when the script is loaded (helps with support requests)
