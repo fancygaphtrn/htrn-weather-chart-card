@@ -1674,3 +1674,4 @@ console.info(
   `%c HTRN-WEATHER-CHART-CARD %c v${version} `,
   'color: white; background: #44739e; font-weight: 700;',
   'color: #44739e; background: white; font-weight: 700;'
+);
