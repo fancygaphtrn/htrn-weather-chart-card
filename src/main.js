@@ -11,6 +11,7 @@ import './htrn-weather-chart-card-editor.js';
 import { property } from 'lit/decorators.js';
 import {Chart, registerables} from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
+import { version } from '../package.json';
 Chart.register(...registerables, ChartDataLabels);
 
 // Claude 2026-12-09: unit tables replace the duplicated nested if/else conversion chains.
@@ -1667,3 +1668,9 @@ window.customCards.push({
   preview: true,
   documentationURL: "https://github.com/fancygaphtrn/htrn-weather-chart-card",
 });
+
+// Claude 2026-12-09: log the card name and version when the script is loaded (helps with support requests)
+console.info(
+  `%c HTRN-WEATHER-CHART-CARD %c v${version} `,
+  'color: white; background: #44739e; font-weight: 700;',
+  'color: #44739e; background: white; font-weight: 700;'
