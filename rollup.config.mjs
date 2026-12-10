@@ -1,5 +1,7 @@
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import terser from '@rollup/plugin-terser';
+// Claude 2026-12-09: lets main.js import the version from package.json
+import json from '@rollup/plugin-json';
 import serve from 'rollup-plugin-serve';
 import copy from 'rollup-plugin-copy';
 
@@ -24,6 +26,7 @@ export default {
   },
   plugins: [
     nodeResolve(),
+    json(),
     copy({
       targets: [
         { src: 'src/icons/*', dest: 'dist/icons' },
