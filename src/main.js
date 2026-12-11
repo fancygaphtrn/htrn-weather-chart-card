@@ -51,6 +51,7 @@ static getStubConfig(hass, unusedEntities, allEntities) {
     show_wind_gust_speed: false,
     show_visibility: false,
     show_last_changed: false,
+    show_uv_index: false,
     use_12hour_format: false,
     icons_size: 25,
     animated_icons: false,
@@ -106,6 +107,7 @@ setConfig(config) {
     show_dew_point: false,
     show_wind_gust_speed: false,
     show_visibility: false,
+    show_uv_index: false,
     show_last_changed: false,
     show_description: false,
     ...config,
@@ -1401,6 +1403,7 @@ renderAttributes({ config, humidity, pressure, windSpeed, windDirection, sun, la
   const showDewpoint = config.show_dew_point == true;
   const showWindgustspeed = config.show_wind_gust_speed == true;
   const showVisibility = config.show_visibility == true;
+  const show_uv_index = config.show_uv_index == true;
 
   // Claude 2026-12-09: the option1/2/3 divs are now only rendered when the entity exists, their column is
   // shown when the option is set (before, option1 needed humidity/pressure/dew point/visibility),
@@ -1438,7 +1441,7 @@ renderAttributes({ config, humidity, pressure, windSpeed, windDirection, sun, la
       ` : ''}
       ${((showSun && sun) || (typeof uv_index !== 'undefined' && uv_index !== undefined) || option2) ? html`
         <div>
-          ${typeof uv_index !== 'undefined' && uv_index !== undefined ? html`
+          ${show_uv_index && uv_index !== undefined ? html`
             <div class="uv" @click="${(e) => this.showMoreInfo(config.uv)}">
               <ha-icon icon="hass:white-balance-sunny"></ha-icon> UV: ${Math.round(uv_index * 10) / 10}
             </div>

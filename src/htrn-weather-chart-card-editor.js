@@ -153,8 +153,8 @@ const FORECAST_SCHEMA = [
   },
   {
     name: 'number_of_forecasts',
-    title: 'Number of forecasts (0 = auto, Hi value for horiz scroll)',
-    selector: { number: { min: 0, max: 1000, mode: 'box' } },
+    title: 'Number of forecasts (0 = auto)',
+    selector: { number: { min: 0, max: 100, mode: 'box' } },
   },
 ];
 
@@ -509,6 +509,7 @@ class HTRNWeatherChartCardEditor extends LitElement {
 
     const hasApparentTemp = this._hasAttribute('apparent_temperature', 'feels_like');
     const hasDescription = this._hasAttribute('description', 'description');
+    const hasUvIndex = this._hasAttribute('uv_index', 'uv');
     const hasDewpoint = this._hasAttribute('dew_point', 'dew_point');
     const hasWindGust = this._hasAttribute('wind_gust_speed', 'wind_gust_speed');
     const hasVisibility = this._hasAttribute('visibility', 'visibility');
@@ -587,6 +588,7 @@ class HTRNWeatherChartCardEditor extends LitElement {
           ${this._renderSwitch('Show Humidity', 'show_humidity', true)}
           ${this._renderSwitch('Show Pressure', 'show_pressure', true)}
           ${this._renderSwitch('Show Sun', 'show_sun', true)}
+          ${hasUvIndex ? this._renderSwitch('Show UV Index', 'show_uv_index', true) : ''}
           ${this._renderSwitch('Show Wind Direction', 'show_wind_direction', true)}
           ${this._renderSwitch('Show Wind Speed', 'show_wind_speed', true)}
           ${hasDewpoint ? this._renderSwitch('Show Dew Point', 'show_dew_point', false) : ''}
