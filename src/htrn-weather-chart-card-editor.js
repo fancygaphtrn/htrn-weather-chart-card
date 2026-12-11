@@ -212,7 +212,6 @@ class HTRNWeatherChartCardEditor extends LitElement {
     }
     const forecastConfig = this._config.forecast || {};
     const unitsConfig = this._config.units || {};
-    const isShowTimeOn = this._config.show_time !== false;
 
 
     return html`

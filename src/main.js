@@ -3,12 +3,10 @@ import {
   cardinalDirectionsIcon,
   weatherIcons,
   weatherIconsDay,
-  weatherIconsNight,
-  WeatherEntityFeature
+  weatherIconsNight
 } from './const.js';
 import {LitElement, html} from 'lit';
 import './htrn-weather-chart-card-editor.js';
-import { property } from 'lit/decorators.js';
 import {Chart, registerables} from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { version } from '../package.json';
@@ -147,10 +145,10 @@ setConfig(config) {
 
   cardConfig.units.speed = config.speed ? config.speed : cardConfig.units.speed;
 
-  const scriptUrl = new URL('./assets/icon.png', import.meta.url).href;
+  const scriptUrl = new URL('./', import.meta.url).href;
   this.baseIconPath = cardConfig.icon_style === 'style2' ?
-    scriptUrl+'/icons2/':
-    scriptUrl+'/icons/' ;
+    scriptUrl+'icons2/':
+    scriptUrl+'icons/' ;
 
   this.config = cardConfig;
   if (!config.entity) {
@@ -256,11 +254,6 @@ shouldUpdate(changedProps) {
 }
 
 subscribeForecastEvents() {
-  //const feature = isHourly ? WeatherEntityFeature.FORECAST_HOURLY : WeatherEntityFeature.FORECAST_DAILY;
-  //if (!this.supportsFeature(feature)) {
-  //  console.error(`Weather entity "${this.config.entity}" does not support ${isHourly ? 'hourly' : 'daily'} forecasts.`);
-  //  return;
-  //}
 
   const callback = (event) => {
     this.forecasts = event.forecast;
@@ -404,10 +397,8 @@ measureCard() {
       const conditionsContainer = this.shadowRoot.querySelector('.conditions');
       const windContainer       = this.shadowRoot.querySelector('.wind-details');
 
-      let newWidth = (fontSize * 3) * Math.min(this.forecasts.length+1, this.forecastItems);
-      if (newWidth < card.offsetWidth){
-        newWidth = card.offsetWidth;
-      } else {
+      const newWidth = (fontSize * 3) * Math.min(this.forecasts.length+1, this.forecastItems);
+      if (!(newWidth < card.offsetWidth)) {
         forecastContainer.style.width     = `${newWidth}px`;
         forecastContainer.style.overflowX = 'scroll';
         
@@ -467,7 +458,7 @@ getWindDirIcon(deg) {
   if (typeof deg === 'number') {
     return cardinalDirectionsIcon[parseInt((deg + 22.5) / 45.0)];
   } else {
-    var i = 9;
+    let i;
     switch (deg) {
       case "N":
         i = 0;
@@ -1626,8 +1617,6 @@ renderLastUpdated() {
   } else {
     formattedLastUpdated = formatter.format(-minutesAgo, 'minute');
   }
-
-  const showLastUpdated = this.config.show_last_changed == true;
 
   return html`
     <div class="updated">
