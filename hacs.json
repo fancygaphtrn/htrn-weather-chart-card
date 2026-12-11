@@ -1,6 +1,6 @@
 {
   "name": "HTRN Weather Chart Card",
-  "filename": "htrn-weather-chart-card.zip",
+  "filename": "htrn-weather-chart-card.js",
   "homeassistant": "2026.12.0",
   "render_readme": true
 }
