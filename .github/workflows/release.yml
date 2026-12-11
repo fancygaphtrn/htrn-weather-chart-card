@@ -33,18 +33,14 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Copy multiple directories from src to dist
+      - name: Package (JS + icons)
         run: |
-          mkdir -p dist
-          cp -r src/icons dist/
-          cp -r src/icons2 dist/
+          cd dist
+          zip -r ../htrn-weather-chart-card.zip htrn-weather-chart-card.js icons icons2
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
-          files:  |
-            dist/htrn-weather-chart-card.js
-            dist/icons/*
-            dist/icons2/*
+          files: htrn-weather-chart-card.zip
           generate_release_notes: true
