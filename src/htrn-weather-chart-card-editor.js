@@ -1,813 +1,710 @@
-import { LitElement, html } from 'lit';
+import { LitElement, html, css } from 'lit';
+
+const TOP_SCHEMA = [
+  {
+    name: 'entity',
+    title: 'Entity',
+    required: true,
+    selector: { entity: { domain: 'weather' } },
+  },
+  {
+    name: 'title',
+    title: 'Title',
+    selector: { text: {} },
+  },
+  {
+    name: 'forecast_type',
+    title: 'Forecast type',
+    selector: {
+      select: {
+        mode: 'list',
+        options: [
+          { value: 'daily', label: 'Daily forecast' },
+          { value: 'twice_daily', label: 'Twice Daily forecast' },
+          { value: 'hourly', label: 'Hourly forecast' },
+        ],
+      },
+    },
+  },
+  {
+    name: 'chart_style',
+    title: 'Chart style',
+    selector: {
+      select: {
+        mode: 'list',
+        options: [
+          { value: 'style1', label: 'Chart style 1' },
+          { value: 'style2', label: 'Chart style 2' },
+        ],
+      },
+    },
+  },
+];
+
+const LANGUAGE_OPTIONS = [
+  { value: 'default', label: 'HA Default' },
+  { value: 'bg', label: 'Bulgarian' },
+  { value: 'ca', label: 'Catalan' },
+  { value: 'cs', label: 'Czech' },
+  { value: 'da', label: 'Danish' },
+  { value: 'nl', label: 'Dutch' },
+  { value: 'en', label: 'English' },
+  { value: 'fi', label: 'Finnish' },
+  { value: 'fr', label: 'French' },
+  { value: 'de', label: 'German' },
+  { value: 'el', label: 'Greek' },
+  { value: 'hu', label: 'Hungarian' },
+  { value: 'it', label: 'Italian' },
+  { value: 'ko', label: '한국어' },
+  { value: 'lt', label: 'Lithuanian' },
+  { value: 'nb', label: 'Norwegian' },
+  { value: 'pl', label: 'Polish' },
+  { value: 'pt', label: 'Portuguese' },
+  { value: 'ro', label: 'Romanian' },
+  { value: 'ru', label: 'Russian' },
+  { value: 'sk', label: 'Slovak' },
+  { value: 'es', label: 'Spanish' },
+  { value: 'sv', label: 'Swedish' },
+  { value: 'uk', label: 'Ukrainian' },
+];
+
+const LANGUAGE_SCHEMA = [
+  {
+    name: 'locale_select',
+    title: 'Select custom language',
+    selector: {
+      select: {
+        mode: 'dropdown',
+        options: LANGUAGE_OPTIONS,
+      },
+    },
+  },
+];
+
+const ICON_STYLE_SCHEMA = [
+  {
+    name: 'icon_style',
+    title: 'Animated icon style',
+    selector: {
+      select: {
+        mode: 'list',
+        options: [
+          { value: 'style1', label: 'Style 1' },
+          { value: 'style2', label: 'Style 2' },
+        ],
+      },
+    },
+  },
+];
+
+const PRECIP_SCHEMA = [
+  {
+    name: 'precipitation_type',
+    title: 'Precipitation Type',
+    selector: {
+      select: {
+        mode: 'dropdown',
+        options: [
+          { value: 'rainfall', label: 'Rainfall' },
+          { value: 'probability', label: 'Probability' },
+        ],
+      },
+    },
+  },
+];
+
+const UNITS_SCHEMA = [
+  {
+    name: 'pressure',
+    title: 'Convert pressure to',
+    selector: {
+      select: {
+        mode: 'dropdown',
+        options: [
+          { value: 'default', label: 'Entity Default' },
+          { value: 'hPa', label: 'hPa' },
+          { value: 'mmHg', label: 'mmHg' },
+          { value: 'inHg', label: 'inHg' },
+          { value: 'kPa', label: 'kPa' },
+          { value: 'mbar', label: 'mbar' },
+        ],
+      },
+    },
+  },
+  {
+    name: 'speed',
+    title: 'Convert wind speed to',
+    selector: {
+      select: {
+        mode: 'dropdown',
+        options: [
+          { value: 'default', label: 'Entity Default' },
+          { value: 'km/h', label: 'km/h' },
+          { value: 'm/s', label: 'm/s' },
+          { value: 'Bft', label: 'Bft' },
+          { value: 'mph', label: 'mph' },
+          { value: 'kn', label: 'kn' },
+        ],
+      },
+    },
+  },
+];
 
 const ALT_SCHEMA = [
-  { name: "temp", title: "Alternative temperature sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "feels_like", title: "Alternative feels like temperature sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "description", title: "Alternative weather description sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "press", title: "Alternative pressure sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "humid", title: "Alternative humidity sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "uv", title: "Alternative UV index sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "winddir", title: "Alternative wind bearing sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "windspeed", title: "Alternative wind speed sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "dew_point", title: "Alternative dew pointsensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "wind_gust_speed", title: "Alternative wind gust speed sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "visibility", title: "Alternative visibility sensor", selector: { entity: { domain: 'sensor' } } },
-  { name: "option1", title: "Alternative sensor 1", selector: { entity: { domain: 'sensor' } } },
-  { name: "option2", title: "Alternative sensor 1", selector: { entity: { domain: 'sensor' } } },
-  { name: "option3", title: "Alternative sensor 1", selector: { entity: { domain: 'sensor' } } },
+  { name: 'temp', title: 'Alternative temperature sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'feels_like', title: 'Alternative feels like temperature sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'description', title: 'Alternative weather description sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'press', title: 'Alternative pressure sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'humid', title: 'Alternative humidity sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'uv', title: 'Alternative UV index sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'winddir', title: 'Alternative wind bearing sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'windspeed', title: 'Alternative wind speed sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'dew_point', title: 'Alternative dew point sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'wind_gust_speed', title: 'Alternative wind gust speed sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'visibility', title: 'Alternative visibility sensor', selector: { entity: { domain: 'sensor' } } },
+  { name: 'option1', title: 'Alternative sensor 1', selector: { entity: { domain: 'sensor' } } },
+  { name: 'option2', title: 'Alternative sensor 2', selector: { entity: { domain: 'sensor' } } },
+  { name: 'option3', title: 'Alternative sensor 3', selector: { entity: { domain: 'sensor' } } },
 ];
+
+const NUMERIC_KEYS = new Set([
+  'time_size',
+  'day_date_size',
+  'icons_size',
+  'current_temp_size',
+  'forecast.precip_bar_size',
+  'forecast.labels_font_size',
+  'forecast.chart_height',
+  'forecast.number_of_forecasts',
+]);
 
 class HTRNWeatherChartCardEditor extends LitElement {
   static get properties() {
     return {
       _config: { type: Object },
       currentPage: { type: String },
-      entities: { type: Array },
       hass: { type: Object },
-      _entity: { type: String },
     };
+  }
+
+  static get styles() {
+    return css`
+      .switch-label {
+        padding-left: 14px;
+      }
+      .switch-container {
+        display: flex;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .page-container {
+        display: none;
+      }
+      .page-container.active {
+        display: block;
+      }
+      .time-container,
+      .icon-container {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .switch-right {
+        display: flex;
+        align-items: center;
+      }
+      .checkbox-container {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .textfield-container {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 14px;
+        gap: 16px;
+      }
+      .buttons-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        border-bottom: 2px solid var(--divider-color, #ccc);
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+      }
+      .tab-btn {
+        background: none;
+        border: none;
+        border-bottom: 2px solid transparent;
+        padding: 8px 12px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        text-transform: uppercase;
+        color: var(--primary-text-color);
+        cursor: pointer;
+      }
+      .tab-btn.active {
+        color: var(--primary-color);
+        border-bottom-color: var(--primary-color);
+      }
+      .flex-container {
+        display: flex;
+        flex-direction: row;
+        gap: 16px;
+      }
+      .flex-container ha-textfield {
+        flex: 1 1 50%;
+      }
+      h4, h5 {
+        margin: 16px 0 8px;
+      }
+    `;
   }
 
   constructor() {
     super();
     this.currentPage = 'card';
-    this._entity = '';
-    this.entities = [];
-    this._formValueChanged = this._formValueChanged.bind(this);
   }
 
   setConfig(config) {
     if (!config) {
-      throw new Error("Invalid configuration");
+      throw new Error('Invalid configuration');
     }
-    this._config = config;
-    this._entity = config.entity || '';
-    this.hasApparentTemperature = (
-      this.hass &&
-      this.hass.states[config.entity] &&
-      this.hass.states[config.entity].attributes &&
-      this.hass.states[config.entity].attributes.apparent_temperature !== undefined
-    ) || config.feels_like !== undefined;
-    this.hasDewpoint = (
-      this.hass &&
-      this.hass.states[config.entity] &&
-      this.hass.states[config.entity].attributes &&
-      this.hass.states[config.entity].attributes.dew_point !== undefined
-    ) || config.dew_point !== undefined;
-    this.hasWindgustspeed = (
-      this.hass &&
-      this.hass.states[config.entity] &&
-      this.hass.states[config.entity].attributes &&
-      this.hass.states[config.entity].attributes.wind_gust_speed !== undefined
-    ) || config.wind_gust_speed !== undefined;
-    this.hasVisibility = (
-      this.hass &&
-      this.hass.states[config.entity] &&
-      this.hass.states[config.entity].attributes &&
-      this.hass.states[config.entity].attributes.visibility !== undefined
-    ) || config.visibility !== undefined;
-    this.hasDescription = (
-      this.hass &&
-      this.hass.states[config.entity] &&
-      this.hass.states[config.entity].attributes &&
-      this.hass.states[config.entity].attributes.description !== undefined
-    ) || config.description !== undefined;
-    this.requestUpdate();
+    this._config = {
+      ...config,
+      forecast: { ...(config.forecast || {}) },
+      units: { ...(config.units || {}) },
+    };
   }
 
   get config() {
     return this._config;
   }
 
-  updated(changedProperties) {
-    if (changedProperties.has('hass')) {
-      this.fetchEntities();
-    }
-    if (changedProperties.has('_config') && this._config && this._config.entity) {
-      this._entity = this._config.entity;
-    }
+  _hasAttribute(attrName, configKey) {
+    if (!this._config) return false;
+    if (this._config[configKey] !== undefined) return true;
+    const entityState = this.hass?.states?.[this._config.entity];
+    return entityState?.attributes?.[attrName] !== undefined;
   }
 
-  fetchEntities() {
-    if (this.hass) {
-      this.entities = Object.keys(this.hass.states).filter((e) =>
-        e.startsWith('weather.')
-      );
-    }
+  _fireConfigChanged(newConfig) {
+    this._config = newConfig;
+    this.dispatchEvent(
+      new CustomEvent('config-changed', {
+        detail: { config: newConfig },
+        bubbles: true,
+        composed: true,
+      })
+    );
   }
 
-  configChanged(newConfig) {
-    const event = new Event("config-changed", {
-      bubbles: true,
-      composed: true,
-    });
-    event.detail = { config: newConfig };
-    this.dispatchEvent(event);
-  }
-
-  _EntityChanged(event, key) {
-    if (!this._config) {
-      return;
-    }
-
-    const newConfig = { ...this._config };
-
-    if (key === 'entity') {
-      newConfig.entity = event.target.value;
-      this._entity = event.target.value;
-    }
-
-    this.configChanged(newConfig);
-    this.requestUpdate();
+  _cloneConfig() {
+    return {
+      ...this._config,
+      forecast: { ...(this._config.forecast || {}) },
+      units: { ...(this._config.units || {}) },
+    };
   }
 
   _valueChanged(event, key) {
-    if (!this._config) {
-      return;
+    if (!this._config) return;
+
+    const target = event.target;
+    let value = target.checked !== undefined ? target.checked : target.value;
+
+    if (NUMERIC_KEYS.has(key)) {
+      value = value === '' ? undefined : Number(value);
     }
 
-    let newConfig = { ...this._config };
+    const newConfig = this._cloneConfig();
 
     if (key.includes('.')) {
-      const parts = key.split('.');
-      let currentLevel = newConfig;
-
-      for (let i = 0; i < parts.length - 1; i++) {
-        const part = parts[i];
-
-        currentLevel[part] = { ...currentLevel[part] };
-
-        currentLevel = currentLevel[part];
-      }
-
-      const finalKey = parts[parts.length - 1];
-      if (event.target.checked !== undefined) {
-        currentLevel[finalKey] = event.target.checked;
+      const [section, field] = key.split('.');
+      if (value === undefined || value === '') {
+        delete newConfig[section][field];
       } else {
-        currentLevel[finalKey] = event.target.value;
+        newConfig[section][field] = value;
       }
     } else {
-      if (event.target.checked !== undefined) {
-        newConfig[key] = event.target.checked;
+      if (value === undefined || value === '') {
+        delete newConfig[key];
       } else {
-        newConfig[key] = event.target.value;
+        newConfig[key] = value;
       }
     }
 
-    this.configChanged(newConfig);
-    this.requestUpdate();
+    this._fireConfigChanged(newConfig);
   }
 
-  _handleStyleChange(event) {
-    if (!this._config) {
-      return;
+  _topFormChanged(event) {
+    event.stopPropagation();
+    const data = event.detail.value || {};
+    const newConfig = this._cloneConfig();
+    newConfig.entity = data.entity || '';
+    if (data.title) {
+      newConfig.title = data.title;
+    } else {
+      delete newConfig.title;
     }
-    const newConfig = JSON.parse(JSON.stringify(this._config));
-    newConfig.forecast.style = event.target.value;
-    this.configChanged(newConfig);
-    this.requestUpdate();
+    newConfig.forecast.type = data.forecast_type || 'daily';
+    newConfig.forecast.style = data.chart_style || 'style1';
+    this._fireConfigChanged(newConfig);
   }
 
-  _handleTypeChange(event) {
-    if (!this._config) {
-      return;
+  _iconStyleFormChanged(event) {
+    event.stopPropagation();
+    const data = event.detail.value || {};
+    const newConfig = this._cloneConfig();
+    newConfig.icon_style = data.icon_style || 'style1';
+    this._fireConfigChanged(newConfig);
+  }
+
+  _languageFormChanged(event) {
+    event.stopPropagation();
+    const data = event.detail.value || {};
+    const newConfig = this._cloneConfig();
+    if (!data.locale_select || data.locale_select === 'default') {
+      delete newConfig.locale;
+    } else {
+      newConfig.locale = data.locale_select;
     }
-    const newConfig = JSON.parse(JSON.stringify(this._config));
-    newConfig.forecast.type = event.target.value;
-    this.configChanged(newConfig);
-    this.requestUpdate();
+    this._fireConfigChanged(newConfig);
   }
 
-  _handleIconStyleChange(event) {
-    if (!this._config) {
-      return;
+  _precipFormChanged(event) {
+    event.stopPropagation();
+    const data = event.detail.value || {};
+    const newConfig = this._cloneConfig();
+    newConfig.forecast.precipitation_type = data.precipitation_type || 'rainfall';
+    this._fireConfigChanged(newConfig);
+  }
+
+  _unitsFormChanged(event) {
+    event.stopPropagation();
+    const data = event.detail.value || {};
+    const newConfig = this._cloneConfig();
+
+    if (!data.pressure || data.pressure === 'default') {
+      delete newConfig.units.pressure;
+    } else {
+      newConfig.units.pressure = data.pressure;
     }
-    const newConfig = JSON.parse(JSON.stringify(this._config));
-    newConfig.icon_style = event.target.value;
-    this.configChanged(newConfig);
-    this.requestUpdate();
-  }
 
-  _handlePrecipitationTypeChange(e) {
-    const newValue = e.target.value;
-    this.config.forecast.precipitation_type = newValue;
-  }
-
-  _formValueChanged(event) {
-    if (event.target.tagName.toLowerCase() === 'ha-form') {
-      const newConfig = event.detail.value;
-      this.configChanged(newConfig);
-      this.requestUpdate();
+    if (!data.speed || data.speed === 'default') {
+      delete newConfig.units.speed;
+    } else {
+      newConfig.units.speed = data.speed;
     }
+
+    this._fireConfigChanged(newConfig);
+  }
+
+  _altFormChanged(event) {
+    event.stopPropagation();
+    const formData = event.detail.value || {};
+    const newConfig = this._cloneConfig();
+
+    ALT_SCHEMA.forEach(({ name }) => {
+      if (formData[name]) {
+        newConfig[name] = formData[name];
+      } else {
+        delete newConfig[name];
+      }
+    });
+
+    this._fireConfigChanged(newConfig);
   }
 
   showPage(pageName) {
     this.currentPage = pageName;
-    this.requestUpdate();
+  }
+
+  _computeLabel(schema) {
+    return schema.title || schema.name;
+  }
+
+  _renderSwitch(label, configKey, defaultValue = true) {
+    const keys = configKey.split('.');
+    const rawVal = keys.length === 2
+      ? this._config?.[keys[0]]?.[keys[1]]
+      : this._config?.[configKey];
+    const checked = defaultValue ? rawVal !== false : rawVal === true;
+
+    return html`
+      <div class="switch-container">
+        <ha-switch
+          .checked=${checked}
+          @change=${(e) => this._valueChanged(e, configKey)}
+        ></ha-switch>
+        <label class="switch-label">${label}</label>
+      </div>
+    `;
   }
 
   render() {
-    if (this._config && this._config.entity !== this._entity) {
-      this._entity = this._config.entity;
-    }
+    if (!this._config || !this.hass) return html``;
+
     const forecastConfig = this._config.forecast || {};
     const unitsConfig = this._config.units || {};
 
+    const hasApparentTemp = this._hasAttribute('apparent_temperature', 'feels_like');
+    const hasDescription = this._hasAttribute('description', 'description');
+    const hasDewpoint = this._hasAttribute('dew_point', 'dew_point');
+    const hasWindGust = this._hasAttribute('wind_gust_speed', 'wind_gust_speed');
+    const hasVisibility = this._hasAttribute('visibility', 'visibility');
+
+    const topData = {
+      entity: this._config.entity || '',
+      title: this._config.title || '',
+      forecast_type: forecastConfig.type || 'daily',
+      chart_style: forecastConfig.style || 'style1',
+    };
+
+    const iconStyleData = {
+      icon_style: this._config.icon_style || 'style1',
+    };
+
+    const languageData = {
+      locale_select: this._config.locale || 'default',
+    };
+
+    const precipData = {
+      precipitation_type: forecastConfig.precipitation_type || 'rainfall',
+    };
+
+    const unitsData = {
+      pressure: unitsConfig.pressure || 'default',
+      speed: unitsConfig.speed || 'default',
+    };
 
     return html`
-      <style>
-        .switch-label {
-          padding-left: 14px;
-        }
-        .switch-container {
-          margin-bottom: 12px;
-        }
-        .page-container {
-	  display: none;
-        }
-        .page-container.active {
-          display: block;
-        }
-        .time-container {
-          display: flex;
-          flex-direction: row;
-          margin-bottom: 12px;
-        }
-        .icon-container {
-          display: flex;
-          flex-direction: row;
-          margin-bottom: 12px;
-        }
-        .switch-right {
-          display: flex;
-          flex-direction: row;
-          align-items: center;
-        }
-        .checkbox-container {
-          display: flex;
-          align-items: center;
-          gap: 5px;
-        }
-        .textfield-container {
-          display: flex;
-          flex-direction: column;
-          margin-bottom: 10px;
-	  gap: 20px;
-        }
-        .radio-container {
-          display: flex;
-          align-items: center;
-          gap: 5px;
-        }
-        .radio-group {
-          display: flex;
-          align-items: center;
-        }
-        .radio-group label {
-          margin-left: 4px;
-        }
-	div.buttons-container {
-          border-bottom: 2px solid #ccc;
-          padding-bottom: 10px;
-          margin-bottom: 20px;
-        }
-        .flex-container {
-          display: flex;
-          flex-direction: row;
-          gap: 20px;
-        }
-        .flex-container ha-textfield {
-          flex-basis: 50%;
-          flex-grow: 1;
-        }
-      </style>
       <div>
-      <div class="textfield-container">
-      <ha-select
-        naturalMenuWidth
-        fixedMenuPosition
-        label="Entity"
-        .configValue=${'entity'}
-        .value=${this._entity}
-        @change=${(e) => this._EntityChanged(e, 'entity')}
-        @closed=${(ev) => ev.stopPropagation()}
-      >
-        ${this.entities.map((entity) => {
-          return html`<ha-list-item .value=${entity}>${entity}</ha-list-item>`;
-        })}
-      </ha-select>
-      <ha-textfield
-        label="Title"
-        .value="${this._config.title || ''}"
-        @change="${(e) => this._valueChanged(e, 'title')}"
-      ></ha-textfield>
-       </div>
+        <ha-form
+          .hass=${this.hass}
+          .data=${topData}
+          .schema=${TOP_SCHEMA}
+          .computeLabel=${this._computeLabel}
+          @value-changed=${this._topFormChanged}
+        ></ha-form>
 
-      <h5>Forecast type:</h5>
-
-      <div class="radio-group">
-        <ha-radio
-          name="type"
-          value="daily"
-          @change="${this._handleTypeChange}"
-          .checked="${forecastConfig.type === 'daily'}"
-        ></ha-radio>
-        <label class="check-label">
-          Daily forecast
-        </label>
-      </div>
-
-      <div class="radio-group">
-        <ha-radio
-          name="type"
-          value="twice_daily"
-          @change="${this._handleTypeChange}"
-          .checked="${forecastConfig.type === 'twice_daily'}"
-        ></ha-radio>
-        <label class="check-label">
-          Twice Daily forecast
-        </label>
-      </div>
-
-      <div class="radio-group">
-        <ha-radio
-          name="type"
-          value="hourly"
-          @change="${this._handleTypeChange}"
-          .checked="${forecastConfig.type === 'hourly'}"
-        ></ha-radio>
-        <label class="check-label">
-          Hourly forecast
-        </label>
-      </div>
-
-      <h5>Chart style:</h5>
-      <div class="radio-container">
-        <div class="switch-right">
-          <ha-radio
-            name="style"
-            value="style1"
-            @change="${this._handleStyleChange}"
-            .checked="${forecastConfig.style === 'style1'}"
-          ></ha-radio>
-          <label class="check-label">
-            Chart style 1
-          </label>
+        <h4>Settings:</h4>
+        <div class="buttons-container">
+          ${[
+            { id: 'card', label: 'Main' },
+            { id: 'forecast', label: 'Forecast' },
+            { id: 'units', label: 'Units' },
+            { id: 'alternate', label: 'Alternate entities' },
+          ].map(
+            (tab) => html`
+              <button
+                type="button"
+                class="tab-btn ${this.currentPage === tab.id ? 'active' : ''}"
+                @click=${() => this.showPage(tab.id)}
+              >
+                ${tab.label}
+              </button>
+            `
+          )}
         </div>
 
-        <div class="switch-right">
-          <ha-radio
-            name="style"
-            value="style2"
-            @change="${this._handleStyleChange}"
-            .checked="${forecastConfig.style === 'style2'}"
-          ></ha-radio>
-          <label class="check-label">
-            Chart style 2
-          </label>
-        </div>
-      </div>
-
-        <!-- Buttons to switch between pages -->
-       <h4>Settings:</h4>
-       <div class="buttons-container">
-         <mwc-button @click="${() => this.showPage('card')}">Main</mwc-button>
-         <mwc-button @click="${() => this.showPage('forecast')}">Forecast</mwc-button>
-         <mwc-button @click="${() => this.showPage('units')}">Units</mwc-button>
-         <mwc-button @click="${() => this.showPage('alternate')}">Alternate entities</mwc-button>
-       </div>
-
-        <!-- Card Settings Page -->
+        <!-- Main Settings Page -->
         <div class="page-container ${this.currentPage === 'card' ? 'active' : ''}">
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_main')}"
-              .checked="${this._config.show_main !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Main
-            </label>
-          </div>
-      <div class="switch-container">
-        ${this.hasApparentTemperature ? html`
-          <ha-switch
-            @change="${(e) => this._valueChanged(e, 'show_feels_like')}"
-            .checked="${this._config.show_feels_like !== false}"
-          ></ha-switch>
-          <label class="switch-label">
-            Show Feels Like Temperature
-          </label>
-        ` : ''}
-      </div>
-      <div class="switch-container">
-        ${this.hasDescription ? html`
-          <ha-switch
-            @change="${(e) => this._valueChanged(e, 'show_description')}"
-            .checked="${this._config.show_description !== false}"
-          ></ha-switch>
-          <label class="switch-label">
-            Show Weather Description
-          </label>
-        ` : ''}
-      </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_temperature')}"
-              .checked="${this._config.show_temperature !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Current Temperature
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_current_condition')}"
-              .checked="${this._config.show_current_condition !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Current Weather Condition
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_attributes')}"
-              .checked="${this._config.show_attributes !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Attributes
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_humidity')}"
-              .checked="${this._config.show_humidity !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Humidity
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_pressure')}"
-              .checked="${this._config.show_pressure !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Pressure
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_sun')}"
-              .checked="${this._config.show_sun !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Sun
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_wind_direction')}"
-              .checked="${this._config.show_wind_direction !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Wind Direction
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_wind_speed')}"
-              .checked="${this._config.show_wind_speed !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Wind Speed
-            </label>
-	  </div>
-      <div class="switch-container">
-        ${this.hasDewpoint ? html`
-          <ha-switch
-            @change="${(e) => this._valueChanged(e, 'show_dew_point')}"
-            .checked="${this._config.show_dew_point !== false}"
-          ></ha-switch>
-          <label class="switch-label">
-            Show Dew Point
-          </label>
-        ` : ''}
-      </div>
-      <div class="switch-container">
-        ${this.hasWindgustspeed ? html`
-          <ha-switch
-            @change="${(e) => this._valueChanged(e, 'show_wind_gust_speed')}"
-            .checked="${this._config.show_wind_gust_speed !== false}"
-          ></ha-switch>
-          <label class="switch-label">
-            Show Wind Gust Speed
-          </label>
-        ` : ''}
-      </div>
-      <div class="switch-container">
-        ${this.hasVisibility ? html`
-          <ha-switch
-            @change="${(e) => this._valueChanged(e, 'show_visibility')}"
-            .checked="${this._config.show_visibility !== false}"
-          ></ha-switch>
-          <label class="switch-label">
-            Show Visibility
-          </label>
-        ` : ''}
-      </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'show_last_changed')}"
-              .checked="${this._config.show_last_changed !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show when last data changed
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'use_12hour_format')}"
-              .checked="${this._config.use_12hour_format !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Use 12-Hour Format
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'autoscroll')}"
-              .checked="${this._config.autoscroll !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Autoscroll
-            </label>
-          </div>
+          ${this._renderSwitch('Show Main', 'show_main', true)}
+          ${hasApparentTemp ? this._renderSwitch('Show Feels Like Temperature', 'show_feels_like', false) : ''}
+          ${hasDescription ? this._renderSwitch('Show Weather Description', 'show_description', false) : ''}
+          ${this._renderSwitch('Show Current Temperature', 'show_temperature', true)}
+          ${this._renderSwitch('Show Current Weather Condition', 'show_current_condition', true)}
+          ${this._renderSwitch('Show Attributes', 'show_attributes', true)}
+          ${this._renderSwitch('Show Humidity', 'show_humidity', true)}
+          ${this._renderSwitch('Show Pressure', 'show_pressure', true)}
+          ${this._renderSwitch('Show Sun', 'show_sun', true)}
+          ${this._renderSwitch('Show Wind Direction', 'show_wind_direction', true)}
+          ${this._renderSwitch('Show Wind Speed', 'show_wind_speed', true)}
+          ${hasDewpoint ? this._renderSwitch('Show Dew Point', 'show_dew_point', false) : ''}
+          ${hasWindGust ? this._renderSwitch('Show Wind Gust Speed', 'show_wind_gust_speed', false) : ''}
+          ${hasVisibility ? this._renderSwitch('Show Visibility', 'show_visibility', false) : ''}
+          ${this._renderSwitch('Show when last data changed', 'show_last_changed', false)}
+          ${this._renderSwitch('Use 12-Hour Format', 'use_12hour_format', false)}
+          ${this._renderSwitch('Autoscroll', 'autoscroll', false)}
+
           <div class="time-container">
             <div class="switch-right">
               <ha-switch
-                @change="${(e) => this._valueChanged(e, 'show_time')}"
-                .checked="${this._config.show_time !== false}"
+                .checked=${this._config.show_time === true}
+                @change=${(e) => this._valueChanged(e, 'show_time')}
               ></ha-switch>
-              <label class="switch-label">
-                Show Current Time
-              </label>
+              <label class="switch-label">Show Current Time</label>
             </div>
-            <div class="switch-right checkbox-container" style="${this._config.show_time ? 'display: flex;' : 'display: none;'}">
-              <ha-checkbox
-                @change="${(e) => this._valueChanged(e, 'show_time_seconds')}"
-                .checked="${this._config.show_time_seconds !== false}"
-              ></ha-checkbox>
-              <label class="check-label">
-                Show Seconds
-              </label>
-            </div>
-            <div class="switch-right checkbox-container" style="${this._config.show_time ? 'display: flex;' : 'display: none;'}">
-              <ha-checkbox
-                @change="${(e) => this._valueChanged(e, 'show_day')}"
-                .checked="${this._config.show_day !== false}"
-              ></ha-checkbox>
-              <label class="check-label">
-                Show Day
-              </label>
-            </div>
-            <div class="switch-right checkbox-container" style="${this._config.show_time ? 'display: flex;' : 'display: none;'}">
-              <ha-checkbox
-                @change="${(e) => this._valueChanged(e, 'show_date')}"
-                .checked="${this._config.show_date !== false}"
-              ></ha-checkbox>
-              <label class="check-label">
-                Show Date
-              </label>
+            ${this._config.show_time
+              ? html`
+                  <div class="switch-right checkbox-container">
+                    <ha-checkbox
+                      .checked=${this._config.show_time_seconds === true}
+                      @change=${(e) => this._valueChanged(e, 'show_time_seconds')}
+                    ></ha-checkbox>
+                    <label>Show Seconds</label>
+                  </div>
+                  <div class="switch-right checkbox-container">
+                    <ha-checkbox
+                      .checked=${this._config.show_day === true}
+                      @change=${(e) => this._valueChanged(e, 'show_day')}
+                    ></ha-checkbox>
+                    <label>Show Day</label>
+                  </div>
+                  <div class="switch-right checkbox-container">
+                    <ha-checkbox
+                      .checked=${this._config.show_date === true}
+                      @change=${(e) => this._valueChanged(e, 'show_date')}
+                    ></ha-checkbox>
+                    <label>Show Date</label>
+                  </div>
+                `
+              : ''}
+          </div>
+
+          ${this._config.show_time
+            ? html`
+                <div class="flex-container" style="margin-bottom: 16px;">
+                  <ha-textfield
+                    label="Time text size"
+                    type="number"
+                    .value=${String(this._config.time_size ?? 26)}
+                    @change=${(e) => this._valueChanged(e, 'time_size')}
+                  ></ha-textfield>
+                  <ha-textfield
+                    label="Day and date text size"
+                    type="number"
+                    .value=${String(this._config.day_date_size ?? 15)}
+                    @change=${(e) => this._valueChanged(e, 'day_date_size')}
+                  ></ha-textfield>
+                </div>
+              `
+            : ''}
+
+          <div class="icon-container">
+            <div class="switch-right">
+              <ha-switch
+                .checked=${this._config.animated_icons === true}
+                @change=${(e) => this._valueChanged(e, 'animated_icons')}
+              ></ha-switch>
+              <label class="switch-label">Use Animated Icons</label>
             </div>
           </div>
-            <div class="flex-container" style="${this._config.show_time ? 'display: flex;' : 'display: none;'}">
+
+          ${this._config.animated_icons
+            ? html`
+                <div style="margin-bottom: 16px;">
+                  <ha-form
+                    .hass=${this.hass}
+                    .data=${iconStyleData}
+                    .schema=${ICON_STYLE_SCHEMA}
+                    .computeLabel=${this._computeLabel}
+                    @value-changed=${this._iconStyleFormChanged}
+                  ></ha-form>
+                </div>
+              `
+            : ''}
+
+          <div class="textfield-container">
+            <div class="flex-container">
               <ha-textfield
-                label="Time text size"
+                label="Icon Size (animated/custom)"
                 type="number"
-                .value="${this._config.time_size || '26'}"
-                @change="${(e) => this._valueChanged(e, 'time_size')}"
+                .value=${String(this._config.icons_size ?? 25)}
+                @change=${(e) => this._valueChanged(e, 'icons_size')}
               ></ha-textfield>
               <ha-textfield
-                label="Day and date text size"
+                label="Current Temperature Font Size"
                 type="number"
-                .value="${this._config.day_date_size || '15'}"
-                @change="${(e) => this._valueChanged(e, 'day_date_size')}"
+                .value=${String(this._config.current_temp_size ?? 28)}
+                @change=${(e) => this._valueChanged(e, 'current_temp_size')}
               ></ha-textfield>
-              </div>
-            <div class="icon-container">
-              <div class="switch-right">
-                <ha-switch
-                  @change="${(e) => this._valueChanged(e, 'animated_icons')}"
-                  .checked="${this._config.animated_icons === true}"
-                ></ha-switch>
-                <label class="switch-label">
-                  Use Animated Icons
-                </label>
-              </div>
-              <div class="switch-right radio-container" style="${this._config.animated_icons ? 'display: flex;' : 'display: none;'}">
-                  <ha-radio
-                    name="icon_style"
-                    value="style1"
-                    @change="${this._handleIconStyleChange}"
-                    .checked="${this._config.icon_style === 'style1'}"
-                  ></ha-radio>
-                  <label class="check-label">
-                    Style 1
-                  </label>
-                </div>
-              <div class="switch-right radio-container" style="${this._config.animated_icons ? 'display: flex;' : 'display: none;'}">
-                  <ha-radio
-                    name="icon_style"
-                    value="style2"
-                    @change="${this._handleIconStyleChange}"
-                    .checked="${this._config.icon_style === 'style2'}"
-                  ></ha-radio>
-                  <label class="check-label">
-                    Style 2
-                  </label>
-                </div>
-              </div>
-       <div class="textfield-container">
-         <ha-textfield
-           label="Icon Size for animated or custom icons"
-           type="number"
-           .value="${this._config.icons_size || '25'}"
-           @change="${(e) => this._valueChanged(e, 'icons_size')}"
-         ></ha-textfield>
-          <ha-textfield
-            label="Curent temperature Font Size"
-           type="number"
-            .value="${this._config.current_temp_size || '28'}"
-            @change="${(e) => this._valueChanged(e, 'current_temp_size')}"
-          ></ha-textfield>
-        <ha-textfield
-          label="Custom icon path"
-          .value="${this._config.icons || ''}"
-          @change="${(e) => this._valueChanged(e, 'icons')}"
-        ></ha-textfield>
-         <ha-select
-           naturalMenuWidth
-           fixedMenuPosition
-           label="Select custom language"
-           .configValue=${''}
-           .value=${this._config.locale}
-           @change=${(e) => this._valueChanged(e, 'locale')}
-           @closed=${(ev) => ev.stopPropagation()}
-         >
-           <ha-list-item .value=${''}>HA Default</ha-list-item>
-           <ha-list-item .value=${'bg'}>Bulgarian</ha-list-item>
-           <ha-list-item .value=${'ca'}>Catalan</ha-list-item>
-           <ha-list-item .value=${'cs'}>Czech</ha-list-item>
-           <ha-list-item .value=${'da'}>Danish</ha-list-item>
-           <ha-list-item .value=${'nl'}>Dutch</ha-list-item>
-           <ha-list-item .value=${'en'}>English</ha-list-item>
-           <ha-list-item .value=${'fi'}>Finnish</ha-list-item>
-           <ha-list-item .value=${'fr'}>French</ha-list-item>
-           <ha-list-item .value=${'de'}>German</ha-list-item>
-           <ha-list-item .value=${'el'}>Greek</ha-list-item>
-           <ha-list-item .value=${'hu'}>Hungarian</ha-list-item>
-           <ha-list-item .value=${'it'}>Italian</ha-list-item>
-           <ha-list-item .value=${'lt'}>Lithuanian</ha-list-item>
-           <ha-list-item .value=${'no'}>Norwegian</ha-list-item>
-           <ha-list-item .value=${'pl'}>Polish</ha-list-item>
-           <ha-list-item .value=${'pt'}>Portuguese</ha-list-item>
-           <ha-list-item .value=${'ro'}>Romanian</ha-list-item>
-           <ha-list-item .value=${'ru'}>Russian</ha-list-item>
-           <ha-list-item .value=${'sk'}>Slovak</ha-list-item>
-           <ha-list-item .value=${'es'}>Spanish</ha-list-item>
-           <ha-list-item .value=${'sv'}>Swedish</ha-list-item>
-	   <ha-list-item .value=${'uk'}>Ukrainian</ha-list-item>
-    	   <ha-list-item .value=${'ko'}>한국어</ha-list-item>
-        </ha-select>
+            </div>
+
+            <ha-textfield
+              label="Custom icon path"
+              .value=${this._config.icons || ''}
+              @change=${(e) => this._valueChanged(e, 'icons')}
+            ></ha-textfield>
+
+            <ha-form
+              .hass=${this.hass}
+              .data=${languageData}
+              .schema=${LANGUAGE_SCHEMA}
+              .computeLabel=${this._computeLabel}
+              @value-changed=${this._languageFormChanged}
+            ></ha-form>
+          </div>
         </div>
-      </div>
 
         <!-- Forecast Settings Page -->
         <div class="page-container ${this.currentPage === 'forecast' ? 'active' : ''}">
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'forecast.condition_icons')}"
-              .checked="${forecastConfig.condition_icons !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Condition Icons
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'forecast.show_wind_forecast')}"
-              .checked="${forecastConfig.show_wind_forecast !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Show Wind Forecast
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'forecast.round_temp')}"
-              .checked="${forecastConfig.round_temp !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Rounding Temperatures
-            </label>
-          </div>
-          <div class="switch-container">
-            <ha-switch
-              @change="${(e) => this._valueChanged(e, 'forecast.disable_animation')}"
-              .checked="${forecastConfig.disable_animation !== false}"
-            ></ha-switch>
-            <label class="switch-label">
-              Disable Chart Animation
-            </label>
-          </div>
-	  <div class="textfield-container">
-          <ha-select
-            naturalMenuWidth
-            fixedMenuPosition
-            label="Precipitation Type (Probability if supported by the weather entity)"
-            .configValue=${'forecast.precipitation_type'}
-            .value=${forecastConfig.precipitation_type}
-            @change=${(e) => this._valueChanged(e, 'forecast.precipitation_type')}
-            @closed=${(ev) => ev.stopPropagation()}
-          >
-            <ha-list-item .value=${'rainfall'}>Rainfall</ha-list-item>
-            <ha-list-item .value=${'probability'}>Probability</ha-list-item>
-          </ha-select>
-         <div class="switch-container" ?hidden=${forecastConfig.precipitation_type !== 'rainfall'}>
-             <ha-switch
-               @change="${(e) => this._valueChanged(e, 'forecast.show_probability')}"
-               .checked="${forecastConfig.show_probability !== false}"
-             ></ha-switch>
-             <label class="switch-label">
-               Show precipitation probability
-             </label>
-         </div>
+          ${this._renderSwitch('Show Condition Icons', 'forecast.condition_icons', true)}
+          ${this._renderSwitch('Show Wind Forecast', 'forecast.show_wind_forecast', true)}
+          ${this._renderSwitch('Rounding Temperatures', 'forecast.round_temp', false)}
+          ${this._renderSwitch('Disable Chart Animation', 'forecast.disable_animation', false)}
+
           <div class="textfield-container">
+            <ha-form
+              .hass=${this.hass}
+              .data=${precipData}
+              .schema=${PRECIP_SCHEMA}
+              .computeLabel=${this._computeLabel}
+              @value-changed=${this._precipFormChanged}
+            ></ha-form>
+
+            ${(forecastConfig.precipitation_type || 'rainfall') === 'rainfall'
+              ? this._renderSwitch('Show precipitation probability', 'forecast.show_probability', false)
+              : ''}
+
             <div class="flex-container">
               <ha-textfield
                 label="Precipitation Bar Size %"
                 type="number"
                 max="100"
                 min="0"
-                .value="${forecastConfig.precip_bar_size || '100'}"
-                @change="${(e) => this._valueChanged(e, 'forecast.precip_bar_size')}"
+                .value=${String(forecastConfig.precip_bar_size ?? 100)}
+                @change=${(e) => this._valueChanged(e, 'forecast.precip_bar_size')}
               ></ha-textfield>
               <ha-textfield
                 label="Labels Font Size"
                 type="number"
-                .value="${forecastConfig.labels_font_size || '11'}"
-                @change="${(e) => this._valueChanged(e, 'forecast.labels_font_size')}"
+                .value=${String(forecastConfig.labels_font_size ?? 11)}
+                @change=${(e) => this._valueChanged(e, 'forecast.labels_font_size')}
               ></ha-textfield>
-              </div>
-	    <div class="flex-container">
+            </div>
+
+            <div class="flex-container">
               <ha-textfield
                 label="Chart height"
                 type="number"
-                .value="${forecastConfig.chart_height || '180'}"
-                @change="${(e) => this._valueChanged(e, 'forecast.chart_height')}"
+                .value=${String(forecastConfig.chart_height ?? 180)}
+                @change=${(e) => this._valueChanged(e, 'forecast.chart_height')}
               ></ha-textfield>
               <ha-textfield
-                label="Number of forecasts"
+                label="Number of forecasts (0 = auto)"
                 type="number"
-                .value="${forecastConfig.number_of_forecasts || '0'}"
-                @change="${(e) => this._valueChanged(e, 'forecast.number_of_forecasts')}"
+                min="0"
+                .value=${String(forecastConfig.number_of_forecasts ?? 0)}
+                @change=${(e) => this._valueChanged(e, 'forecast.number_of_forecasts')}
               ></ha-textfield>
-              </div>
             </div>
           </div>
         </div>
 
         <!-- Units Page -->
         <div class="page-container ${this.currentPage === 'units' ? 'active' : ''}">
-          <div class="textfield-container">
-            <ha-select
-              naturalMenuWidth
-              fixedMenuPosition
-              label="Convert pressure to"
-              .configValue=${'units.pressure'}
-              .value=${unitsConfig.pressure}
-              @change=${(e) => this._valueChanged(e, 'units.pressure')}
-              @closed=${(ev) => ev.stopPropagation()}
-            >
-              <ha-list-item .value=${'hPa'}>hPa</ha-list-item>
-              <ha-list-item .value=${'mmHg'}>mmHg</ha-list-item>
-              <ha-list-item .value=${'inHg'}>inHg</ha-list-item>
-            </ha-select>
-            <ha-select
-              naturalMenuWidth
-              fixedMenuPosition
-              label="Convert wind speed to"
-              .configValue=${'units.speed'}
-              .value=${unitsConfig.speed}
-              @change=${(e) => this._valueChanged(e, 'units.speed')}
-              @closed=${(ev) => ev.stopPropagation()}
-            >
-              <ha-list-item .value=${'km/h'}>km/h</ha-list-item>
-              <ha-list-item .value=${'m/s'}>m/s</ha-list-item>
-              <ha-list-item .value=${'Bft'}>Bft</ha-list-item>
-              <ha-list-item .value=${'mph'}>mph</ha-list-item>
-            </ha-select>
-          </div>
+          <ha-form
+            .hass=${this.hass}
+            .data=${unitsData}
+            .schema=${UNITS_SCHEMA}
+            .computeLabel=${this._computeLabel}
+            @value-changed=${this._unitsFormChanged}
+          ></ha-form>
         </div>
 
         <!-- Alternate Page -->
@@ -817,10 +714,13 @@ class HTRNWeatherChartCardEditor extends LitElement {
             .data=${this._config}
             .schema=${ALT_SCHEMA}
             .hass=${this.hass}
-            @value-changed=${this._formValueChanged}
+            .computeLabel=${this._computeLabel}
+            @value-changed=${this._altFormChanged}
           ></ha-form>
         </div>
+      </div>
     `;
   }
 }
-customElements.define("htrn-weather-chart-card-editor", HTRNWeatherChartCardEditor);
+
+customElements.define('htrn-weather-chart-card-editor', HTRNWeatherChartCardEditor);
