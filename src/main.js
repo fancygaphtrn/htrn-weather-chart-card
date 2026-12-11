@@ -1439,7 +1439,7 @@ renderAttributes({ config, humidity, pressure, windSpeed, windDirection, sun, la
           ` : ''}
         </div>
       ` : ''}
-      ${((showSun && sun) || (typeof uv_index !== 'undefined' && uv_index !== undefined) || option2) ? html`
+      ${((showSun && sun) || (show_uv_index && uv_index !== undefined) || option2) ? html`
         <div>
           ${show_uv_index && uv_index !== undefined ? html`
             <div class="uv" @click="${(e) => this.showMoreInfo(config.uv)}">

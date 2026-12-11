@@ -554,7 +554,7 @@ function xt(t){return t+.5|0}customElements.define("htrn-weather-chart-card-edit
           `:""}
         </div>
       `:""}
-      ${k&&o||void 0!==r&&void 0!==r||u?Y`
+      ${k&&o||A&&void 0!==r||u?Y`
         <div>
           ${A&&void 0!==r?Y`
             <div class="uv" @click="${e=>this.showMoreInfo(t.uv)}">
