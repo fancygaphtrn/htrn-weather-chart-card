@@ -33,6 +33,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Copy multiple directories from src to dist
+        run: |
+          mkdir -p dist
+          cp -r src/icons dist/
+          cp -r src/icons2 dist/
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
