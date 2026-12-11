@@ -147,9 +147,10 @@ setConfig(config) {
 
   cardConfig.units.speed = config.speed ? config.speed : cardConfig.units.speed;
 
+  const scriptUrl = new URL('./assets/icon.png', import.meta.url).href;
   this.baseIconPath = cardConfig.icon_style === 'style2' ?
-    'https://cdn.jsdelivr.net/gh/mlamberts78/weather-chart-card/dist/icons2/':
-    'https://cdn.jsdelivr.net/gh/mlamberts78/weather-chart-card/dist/icons/' ;
+    scriptUrl+'/icons2/':
+    scriptUrl+'/icons/' ;
 
   this.config = cardConfig;
   if (!config.entity) {
