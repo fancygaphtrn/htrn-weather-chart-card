@@ -97,7 +97,27 @@ const ICON_STYLE_SCHEMA = [
   },
 ];
 
-const PRECIP_SCHEMA = [
+const FORECAST_SCHEMA = [
+  {
+    name: 'condition_icons',
+    title: 'Show Condition Icons',
+    selector: { boolean: {} },
+  },
+  {
+    name: 'show_wind_forecast',
+    title: 'Show Wind Forecast',
+    selector: { boolean: {} },
+  },
+  {
+    name: 'round_temp',
+    title: 'Rounding Temperatures',
+    selector: { boolean: {} },
+  },
+  {
+    name: 'disable_animation',
+    title: 'Disable Chart Animation',
+    selector: { boolean: {} },
+  },
   {
     name: 'precipitation_type',
     title: 'Precipitation Type',
@@ -110,6 +130,31 @@ const PRECIP_SCHEMA = [
         ],
       },
     },
+  },
+  {
+    name: 'show_probability',
+    title: 'Show precipitation probability',
+    selector: { boolean: {} },
+  },
+  {
+    name: 'precip_bar_size',
+    title: 'Precipitation Bar Size %',
+    selector: { number: { min: 0, max: 100, mode: 'box' } },
+  },
+  {
+    name: 'labels_font_size',
+    title: 'Labels Font Size',
+    selector: { number: { min: 1, max: 100, mode: 'box' } },
+  },
+  {
+    name: 'chart_height',
+    title: 'Chart height',
+    selector: { number: { min: 50, max: 1000, mode: 'box' } },
+  },
+  {
+    name: 'number_of_forecasts',
+    title: 'Number of forecasts (0 = auto, Hi value for horiz scroll)',
+    selector: { number: { min: 0, max: 1000, mode: 'box' } },
   },
 ];
 
@@ -172,10 +217,6 @@ const NUMERIC_KEYS = new Set([
   'day_date_size',
   'icons_size',
   'current_temp_size',
-  'forecast.precip_bar_size',
-  'forecast.labels_font_size',
-  'forecast.chart_height',
-  'forecast.number_of_forecasts',
 ]);
 
 class HTRNWeatherChartCardEditor extends LitElement {
@@ -322,19 +363,10 @@ class HTRNWeatherChartCardEditor extends LitElement {
 
     const newConfig = this._cloneConfig();
 
-    if (key.includes('.')) {
-      const [section, field] = key.split('.');
-      if (value === undefined || value === '') {
-        delete newConfig[section][field];
-      } else {
-        newConfig[section][field] = value;
-      }
+    if (value === undefined || value === '') {
+      delete newConfig[key];
     } else {
-      if (value === undefined || value === '') {
-        delete newConfig[key];
-      } else {
-        newConfig[key] = value;
-      }
+      newConfig[key] = value;
     }
 
     this._fireConfigChanged(newConfig);
@@ -375,11 +407,38 @@ class HTRNWeatherChartCardEditor extends LitElement {
     this._fireConfigChanged(newConfig);
   }
 
-  _precipFormChanged(event) {
+  _forecastFormChanged(event) {
     event.stopPropagation();
     const data = event.detail.value || {};
     const newConfig = this._cloneConfig();
+
+    newConfig.forecast.condition_icons = data.condition_icons !== false;
+    newConfig.forecast.show_wind_forecast = data.show_wind_forecast !== false;
+    newConfig.forecast.round_temp = Boolean(data.round_temp);
+    newConfig.forecast.disable_animation = Boolean(data.disable_animation);
     newConfig.forecast.precipitation_type = data.precipitation_type || 'rainfall';
+    newConfig.forecast.show_probability = Boolean(data.show_probability);
+
+    newConfig.forecast.precip_bar_size =
+      data.precip_bar_size === undefined || data.precip_bar_size === ''
+        ? 100
+        : Number(data.precip_bar_size);
+
+    newConfig.forecast.labels_font_size =
+      data.labels_font_size === undefined || data.labels_font_size === ''
+        ? 11
+        : Number(data.labels_font_size);
+
+    newConfig.forecast.chart_height =
+      data.chart_height === undefined || data.chart_height === ''
+        ? 180
+        : Number(data.chart_height);
+
+    newConfig.forecast.number_of_forecasts =
+      data.number_of_forecasts === undefined || data.number_of_forecasts === ''
+        ? 0
+        : Number(data.number_of_forecasts);
+
     this._fireConfigChanged(newConfig);
   }
 
@@ -428,10 +487,7 @@ class HTRNWeatherChartCardEditor extends LitElement {
   }
 
   _renderSwitch(label, configKey, defaultValue = true) {
-    const keys = configKey.split('.');
-    const rawVal = keys.length === 2
-      ? this._config?.[keys[0]]?.[keys[1]]
-      : this._config?.[configKey];
+    const rawVal = this._config?.[configKey];
     const checked = defaultValue ? rawVal !== false : rawVal === true;
 
     return html`
@@ -472,8 +528,17 @@ class HTRNWeatherChartCardEditor extends LitElement {
       locale_select: this._config.locale || 'default',
     };
 
-    const precipData = {
+    const forecastData = {
+      condition_icons: forecastConfig.condition_icons !== false,
+      show_wind_forecast: forecastConfig.show_wind_forecast !== false,
+      round_temp: forecastConfig.round_temp === true,
+      disable_animation: forecastConfig.disable_animation === true,
       precipitation_type: forecastConfig.precipitation_type || 'rainfall',
+      show_probability: forecastConfig.show_probability === true,
+      precip_bar_size: Number(forecastConfig.precip_bar_size ?? 100),
+      labels_font_size: Number(forecastConfig.labels_font_size ?? 11),
+      chart_height: Number(forecastConfig.chart_height ?? 180),
+      number_of_forecasts: Number(forecastConfig.number_of_forecasts ?? 0),
     };
 
     const unitsData = {
@@ -643,57 +708,13 @@ class HTRNWeatherChartCardEditor extends LitElement {
 
         <!-- Forecast Settings Page -->
         <div class="page-container ${this.currentPage === 'forecast' ? 'active' : ''}">
-          ${this._renderSwitch('Show Condition Icons', 'forecast.condition_icons', true)}
-          ${this._renderSwitch('Show Wind Forecast', 'forecast.show_wind_forecast', true)}
-          ${this._renderSwitch('Rounding Temperatures', 'forecast.round_temp', false)}
-          ${this._renderSwitch('Disable Chart Animation', 'forecast.disable_animation', false)}
-
-          <div class="textfield-container">
-            <ha-form
-              .hass=${this.hass}
-              .data=${precipData}
-              .schema=${PRECIP_SCHEMA}
-              .computeLabel=${this._computeLabel}
-              @value-changed=${this._precipFormChanged}
-            ></ha-form>
-
-            ${(forecastConfig.precipitation_type || 'rainfall') === 'rainfall'
-              ? this._renderSwitch('Show precipitation probability', 'forecast.show_probability', false)
-              : ''}
-
-            <div class="flex-container">
-              <ha-textfield
-                label="Precipitation Bar Size %"
-                type="number"
-                max="100"
-                min="0"
-                .value=${String(forecastConfig.precip_bar_size ?? 100)}
-                @change=${(e) => this._valueChanged(e, 'forecast.precip_bar_size')}
-              ></ha-textfield>
-              <ha-textfield
-                label="Labels Font Size"
-                type="number"
-                .value=${String(forecastConfig.labels_font_size ?? 11)}
-                @change=${(e) => this._valueChanged(e, 'forecast.labels_font_size')}
-              ></ha-textfield>
-            </div>
-
-            <div class="flex-container">
-              <ha-textfield
-                label="Chart height"
-                type="number"
-                .value=${String(forecastConfig.chart_height ?? 180)}
-                @change=${(e) => this._valueChanged(e, 'forecast.chart_height')}
-              ></ha-textfield>
-              <ha-textfield
-                label="Number of forecasts (0 = auto)"
-                type="number"
-                min="0"
-                .value=${String(forecastConfig.number_of_forecasts ?? 0)}
-                @change=${(e) => this._valueChanged(e, 'forecast.number_of_forecasts')}
-              ></ha-textfield>
-            </div>
-          </div>
+          <ha-form
+            .hass=${this.hass}
+            .data=${forecastData}
+            .schema=${FORECAST_SCHEMA}
+            .computeLabel=${this._computeLabel}
+            @value-changed=${this._forecastFormChanged}
+          ></ha-form>
         </div>
 
         <!-- Units Page -->
