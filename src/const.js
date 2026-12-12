@@ -52,10 +52,22 @@ const WeatherEntityFeature = {
   FORECAST_TWICE_DAILY: 4,
 };
 
+// Claude start 2026-12-12
+const FORECAST_DEFAULTS = {
+  labels_font_size: 11,
+  chart_height: 180,
+  precip_bar_size: 100,
+  number_of_forecasts: 0,
+};
+// Claude end 2026-12-12
+
 export {
   cardinalDirectionsIcon,
   weatherIcons,
   weatherIconsDay,
   weatherIconsNight,
-  WeatherEntityFeature
+  WeatherEntityFeature,
+  // Claude start 2026-12-12
+  FORECAST_DEFAULTS
+  // Claude end 2026-12-12
 };

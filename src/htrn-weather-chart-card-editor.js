@@ -1,4 +1,7 @@
 import { LitElement, html, css } from 'lit';
+// Claude start 2026-12-12
+import { FORECAST_DEFAULTS } from './const.js';
+// Claude end 2026-12-12
 
 const TOP_SCHEMA = [
   {
@@ -419,25 +422,33 @@ class HTRNWeatherChartCardEditor extends LitElement {
     newConfig.forecast.precipitation_type = data.precipitation_type || 'rainfall';
     newConfig.forecast.show_probability = Boolean(data.show_probability);
 
+    // Claude start 2026-12-12
     newConfig.forecast.precip_bar_size =
       data.precip_bar_size === undefined || data.precip_bar_size === ''
-        ? 100
+        ? FORECAST_DEFAULTS.precip_bar_size
         : Number(data.precip_bar_size);
+    // Claude end 2026-12-12
 
+    // Claude start 2026-12-12
     newConfig.forecast.labels_font_size =
       data.labels_font_size === undefined || data.labels_font_size === ''
-        ? 11
+        ? FORECAST_DEFAULTS.labels_font_size
         : Number(data.labels_font_size);
+    // Claude end 2026-12-12
 
+    // Claude start 2026-12-12
     newConfig.forecast.chart_height =
       data.chart_height === undefined || data.chart_height === ''
-        ? 180
+        ? FORECAST_DEFAULTS.chart_height
         : Number(data.chart_height);
+    // Claude end 2026-12-12
 
+    // Claude start 2026-12-12
     newConfig.forecast.number_of_forecasts =
       data.number_of_forecasts === undefined || data.number_of_forecasts === ''
-        ? 0
+        ? FORECAST_DEFAULTS.number_of_forecasts
         : Number(data.number_of_forecasts);
+    // Claude end 2026-12-12
 
     this._fireConfigChanged(newConfig);
   }
@@ -536,10 +547,12 @@ class HTRNWeatherChartCardEditor extends LitElement {
       disable_animation: forecastConfig.disable_animation === true,
       precipitation_type: forecastConfig.precipitation_type || 'rainfall',
       show_probability: forecastConfig.show_probability === true,
-      precip_bar_size: Number(forecastConfig.precip_bar_size ?? 100),
-      labels_font_size: Number(forecastConfig.labels_font_size ?? 11),
-      chart_height: Number(forecastConfig.chart_height ?? 180),
-      number_of_forecasts: Number(forecastConfig.number_of_forecasts ?? 0),
+      // Claude start 2026-12-12
+      precip_bar_size: Number(forecastConfig.precip_bar_size ?? FORECAST_DEFAULTS.precip_bar_size),
+      labels_font_size: Number(forecastConfig.labels_font_size ?? FORECAST_DEFAULTS.labels_font_size),
+      chart_height: Number(forecastConfig.chart_height ?? FORECAST_DEFAULTS.chart_height),
+      number_of_forecasts: Number(forecastConfig.number_of_forecasts ?? FORECAST_DEFAULTS.number_of_forecasts),
+      // Claude end 2026-12-12
     };
 
     const unitsData = {

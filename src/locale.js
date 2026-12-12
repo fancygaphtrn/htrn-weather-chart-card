@@ -148,7 +148,19 @@ const locale = {
       'hPa': 'hPa',
       'mmHg': 'mm Hg',
       'mm': 'mm',
-      'in': 'in'
+      'in': 'in',
+      // Claude start 2026-12-12
+      'cm': 'cm',
+      'ft/s': 'ft/s',
+      'kn': 'kn',
+      'mbar': 'mbar',
+      'cbar': 'cbar',
+      'kPa': 'kPa',
+      'Pa': 'Pa',
+      'bar': 'bar',
+      'inHg': 'inHg',
+      'psi': 'psi'
+      // Claude end 2026-12-12
     },
     'cardinalDirections': [
       'N', 'N-NE', 'NE', 'E-NE', 'E', 'E-SE', 'SE', 'S-SE',
