@@ -4,28 +4,22 @@ import {
   weatherIcons,
   weatherIconsDay,
   weatherIconsNight,
-  // Claude start 2026-12-12
   WeatherEntityFeature,
   FORECAST_DEFAULTS
-  // Claude end 2026-12-12
 } from './const.js';
 import {LitElement, html} from 'lit';
 import './htrn-weather-chart-card-editor.js';
-// Claude start 2026-12-12
 import {
   Chart, BarController, LineController, BarElement, LineElement, PointElement,
   CategoryScale, LinearScale, Tooltip
 } from 'chart.js';
-// Claude end 2026-12-12
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { version } from '../package.json';
-// Claude start 2026-12-12
 // register only what the card uses instead of every chart.js component
 Chart.register(
   BarController, LineController, BarElement, LineElement, PointElement,
   CategoryScale, LinearScale, Tooltip, ChartDataLabels
 );
-// Claude end 2026-12-12
 
 // unit tables replace the duplicated nested if/else conversion chains.
 // They also add kn, ft/s, kPa, mbar, psi, etc. so unknown units are no longer mislabelled.
@@ -34,13 +28,11 @@ const PRESSURE_TO_HPA = { 'hPa': 1, 'mbar': 1, 'cbar': 10, 'kPa': 10, 'Pa': 0.01
 const PRESSURE_DECIMALS = { 'hPa': 0, 'mbar': 0, 'mmHg': 0, 'Pa': 0, 'cbar': 1, 'kPa': 1, 'inHg': 2, 'psi': 2, 'bar': 3 };
 // language aliases (HA uses nb for Norwegian, the README documents no).
 const LANGUAGE_ALIASES = { 'no': 'nb', 'nn': 'nb' };
-// Claude start 2026-12-12
 // compass label -> bearing, so string bearings reuse the numeric arrow/label logic
 const COMPASS_TO_DEGREES = {
   N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
   S: 180, SSW: 202.5, SW: 225, WSW: 247.5, W: 270, WNW: 292.5, NW: 315, NNW: 337.5
 };
-// Claude end 2026-12-12
 
 class HTRNWeatherChartCard extends LitElement {
 
@@ -82,6 +74,8 @@ static getStubConfig(hass, unusedEntities, allEntities) {
     forecast: {
       precipitation_type: 'rainfall',
       show_probability: false,
+      show_descriptions: false,
+      description_type: 'detailed',
       // numbers, not strings (string + 20 concatenated in measureCard)
       labels_font_size: 11,
       precip_bar_size: 100,
@@ -111,11 +105,11 @@ static getStubConfig(hass, unusedEntities, allEntities) {
       option2: {type: Object},
       option3: {type: Object},
       windDirection: {type: Number},
-      // Claude start 2026-12-12
       // forecastChart is now a plain instance field; assigning it no longer triggers a re-render
-      // Claude end 2026-12-12
       forecastItems: {type: Number},
-      forecasts: { type: Array }
+      forecasts: { type: Array },
+      activeForecastDescription: { type: String },
+      forecastTooltipStyle: { type: String }
     };
   }
 
@@ -138,6 +132,8 @@ setConfig(config) {
     forecast: {
       precipitation_type: 'rainfall',
       show_probability: false,
+      show_descriptions: false,
+      description_type: 'detailed',
       labels_font_size: 11,
       chart_height: 180,
       precip_bar_size: 100,
@@ -149,9 +145,7 @@ setConfig(config) {
       show_wind_forecast: true,
       round_temp: false,
       type: 'daily',
-      // Claude start 2026-12-12
       number_of_forecasts: 0,
-      // Claude end 2026-12-12
       '12hourformat': false,
       ...config.forecast,
     },
@@ -164,23 +158,19 @@ setConfig(config) {
 
   // coerce numeric options. The visual editor and getStubConfig stored strings,
   // and "11" + 20 === "1120" broke the auto item count in measureCard().
-  // Claude start 2026-12-12
   const numericDefaults = FORECAST_DEFAULTS;
-  // Claude end 2026-12-12
   Object.keys(numericDefaults).forEach((key) => {
     const raw = cardConfig.forecast[key];
     const num = (raw === '' || raw === null || raw === undefined) ? NaN : Number(raw);
     cardConfig.forecast[key] = isNaN(num) ? numericDefaults[key] : num;
   });
 
-  // Claude start 2026-12-12
   // top-level sizes are interpolated into CSS, so make sure they are numbers
   const topLevelNumeric = { icons_size: 25, current_temp_size: 28, time_size: 26, day_date_size: 15 };
   Object.keys(topLevelNumeric).forEach((key) => {
     const num = Number(cardConfig[key]);
     cardConfig[key] = (cardConfig[key] === '' || cardConfig[key] === null || isNaN(num)) ? topLevelNumeric[key] : num;
   });
-  // Claude end 2026-12-12
 
   cardConfig.units.speed = config.speed ? config.speed : cardConfig.units.speed;
 
@@ -196,12 +186,10 @@ setConfig(config) {
 }
 
 set hass(hass) {
-  // Claude start 2026-12-12
   // detect theme switches so the chart colours can be refreshed
   const previousHass = this._hass;
   const themeChanged = Boolean(previousHass) &&
     (previousHass.themes !== hass.themes || previousHass.selectedTheme !== hass.selectedTheme);
-  // Claude end 2026-12-12
   this._hass = hass;
   this.language = this.config.locale || hass.selectedLanguage || hass.language;
   this.sun = 'sun.sun' in hass.states ? hass.states['sun.sun'] : null;
@@ -238,10 +226,8 @@ set hass(hass) {
     this.wind_gust_speed = this._sensorState(hass, this.config.wind_gust_speed, attrs.wind_gust_speed);
     this.visibility = this._sensorState(hass, this.config.visibility, attrs.visibility);
 
-    // Claude start 2026-12-12
     // ignore unavailable/unknown wind direction sensors (parseFloat gives NaN) and use the weather attribute
     if (this.config.winddir && hass.states[this.config.winddir] && !isNaN(parseFloat(hass.states[this.config.winddir].state))) {
-    // Claude end 2026-12-12
       this.windDirection = parseFloat(hass.states[this.config.winddir].state);
     } else {
       this.windDirection = attrs.wind_bearing;
@@ -250,11 +236,11 @@ set hass(hass) {
     this.feels_like = this._sensorState(hass, this.config.feels_like, attrs.apparent_temperature);
 
     // guard the description sensor's forecast attribute instead of assuming it exists.
-    const descEntity = this.config.description ? hass.states[this.config.description] : null;
-    const descForecast = descEntity && descEntity.attributes ? descEntity.attributes.forecast : null;
-    this.description = descForecast && descForecast[0] && descForecast[0].detailed_description
-      ? descForecast[0].detailed_description
-      : attrs.description;
+    //const descEntity = this.config.description ? hass.states[this.config.description] : null;
+    //const descForecast = descEntity && descEntity.attributes ? descEntity.attributes.forecast : null;
+    //this.description = descForecast && descForecast[0] && descForecast[0].detailed_description
+    //  ? descForecast[0].detailed_description
+    //  : attrs.description;
 
     this.option1 = this.config.option1 in hass.states ? hass.states[this.config.option1] : null;
     this.option2 = this.config.option2 in hass.states ? hass.states[this.config.option2] : null;
@@ -264,18 +250,15 @@ set hass(hass) {
   if (this.weather && !this.forecastSubscriber) {
     this.subscribeForecastEvents();
   }
-  // Claude start 2026-12-12
   if (themeChanged && this.forecasts) {
     // HA applies the new theme variables slightly after the hass update
     clearTimeout(this._themeTimer);
     this._themeTimer = setTimeout(() => this._scheduleDraw(), 250);
   }
-  // Claude end 2026-12-12
 }
 
 // returns the state of a configured sensor entity, or the fallback when it is
 // not configured or does not exist.
-// Claude start 2026-12-12
 _sensorState(hass, entityId, fallback) {
   // unavailable/unknown sensors fall back to the weather attribute instead of showing NaN
   if (entityId && hass.states[entityId]) {
@@ -286,7 +269,6 @@ _sensorState(hass, entityId, fallback) {
   }
   return fallback;
 }
-// Claude end 2026-12-12
 
 // only re-render when something this card displays has changed. _hass changes on
 // every state change anywhere in Home Assistant, which re-rendered the whole card each time.
@@ -315,7 +297,6 @@ shouldUpdate(changedProps) {
 }
 
 subscribeForecastEvents() {
-  // Claude start 2026-12-12
   // do not retry endlessly after a failed subscription (reset when entity/type changes)
   if (this._subscribeFailed) {
     return;
@@ -336,14 +317,14 @@ subscribeForecastEvents() {
       }
     }
   }
-  // Claude end 2026-12-12
 
   const callback = (event) => {
     this.forecasts = event.forecast;
+    if (this._showForecastDescriptions()) {
+      this._fetchExtraForecasts();
+    }
     this.requestUpdate();
-    // Claude start 2026-12-12
     this._scheduleDraw();
-    // Claude end 2026-12-12
   };
 
   this.forecastSubscriber = this._hass.connection.subscribeMessage(callback, {
@@ -353,19 +334,145 @@ subscribeForecastEvents() {
   });
   // surface subscription failures (e.g. forecast type not supported by the entity)
   // instead of leaving an unhandled promise rejection.
-  // Claude start 2026-12-12
   const subscription = this.forecastSubscriber;
-  // Claude end 2026-12-12
   subscription.catch((err) => {
     console.error(`htrn-weather-chart-card: forecast subscription failed for ${this.config.entity} (${this.config.forecast.type})`, err);
-    // Claude start 2026-12-12
     if (this.forecastSubscriber === subscription) {
       this.forecastSubscriber = null;
       this._subscribeFailed = true;
     }
-    // Claude end 2026-12-12
   });
 }
+
+  _forecastExtraKey() {
+    if (!this.config || !this._hass || !this.config.entity) {
+      return null;
+    }
+    const type = this.config.forecast.type;
+    if (type !== 'hourly' && type !== 'twice_daily') {
+      return null;
+    }
+    return `${this.config.entity}|${type}`;
+  }
+
+  _showForecastDescriptions() {
+    const forecast = this.config?.forecast || {};
+    return forecast.show_descriptions === true ||
+      forecast.show_forecast_descriptions === true ||
+      forecast.show_description === true;
+  }
+
+  _forecastDescriptionType() {
+    const forecast = this.config?.forecast || {};
+    return forecast.description_type || forecast.forecast_description_type || 'detailed';
+  }
+
+  _showForecastTooltip(event, description) {
+    if (!description || event.pointerType === 'touch') {
+      return;
+    }
+
+    const card = this.shadowRoot.querySelector('ha-card');
+    if (!card) {
+      return;
+    }
+
+    const cardRect = card.getBoundingClientRect();
+    const itemRect = event.currentTarget.getBoundingClientRect();
+    const left = Math.max(0, cardRect.left + 16);
+    const right = Math.min(window.innerWidth, cardRect.right - 16);
+    const width = Math.max(0, right - left);
+    const above = itemRect.top > window.innerHeight * 0.45;
+    const top = above ? itemRect.top - 8 : itemRect.bottom + 8;
+
+    this.activeForecastDescription = description;
+    this.forecastTooltipStyle = `left:${left}px;top:${top}px;width:${width}px;transform:translateY(${above ? '-100%' : '0'})`;
+  }
+
+  _hideForecastTooltip(event) {
+    if (event?.pointerType === 'touch') {
+      return;
+    }
+    if (this.activeForecastDescription) {
+      this.activeForecastDescription = '';
+    }
+  }
+
+  _toggleForecastTooltip(event, description) {
+    if (!description) {
+      return;
+    }
+    event.stopPropagation();
+    if (this.activeForecastDescription === description) {
+      this._hideForecastTooltip();
+      return;
+    }
+
+    const pointerEvent = {
+      currentTarget: event.currentTarget,
+      pointerType: 'mouse',
+    };
+    this._showForecastTooltip(pointerEvent, description);
+    event.currentTarget.focus();
+  }
+
+  async _fetchExtraForecasts() {
+    const key = this._forecastExtraKey();
+    if (!key) {
+      this.extraForecasts = [];
+      return;
+    }
+    if (this._extraForecastKey === key && this.extraForecasts !== undefined) {
+      return;
+    }
+    this._extraForecastKey = key;
+
+    try {
+      const response = await this._hass.callWS({
+        type: 'call_service',
+        domain: 'nws',
+        service: 'get_forecasts_extra',
+        service_data: { type: this.config.forecast.type },
+        target: { entity_id: this.config.entity },
+        return_response: true,
+      });
+
+      const payload = response?.response || response;
+      const entityData = payload?.[this.config.entity];
+      const list = entityData?.forecast || payload?.forecast;
+      this.extraForecasts = Array.isArray(list) ? list : [];
+      
+      this.description = this.extraForecasts && this.extraForecasts[0].detailed_description
+      ? this.extraForecasts[0].detailed_description
+      : '';
+
+      this.requestUpdate();
+    } catch (err) {
+      this.extraForecasts = [];
+      console.warn(`htrn-weather-chart-card: unable to get NWS extra forecasts for ${this.config.entity}`, err);
+    }
+  }
+
+  _getExtraForecast(item, index) {
+    if (!Array.isArray(this.extraForecasts) || !this.extraForecasts.length) {
+      return null;
+    }
+
+    const itemTime = item?.datetime ? new Date(item.datetime).getTime() : NaN;
+    const exact = !Number.isNaN(itemTime)
+      ? this.extraForecasts.find((extra) => {
+          if (!extra?.datetime) return false;
+          const extraTime = new Date(extra.datetime).getTime();
+          if (extraTime !== itemTime) return false;
+          if (typeof item.is_daytime === 'boolean' && typeof extra.is_daytime === 'boolean') {
+            return extra.is_daytime === item.is_daytime;
+          }
+          return true;
+        })
+      : null;
+
+    return exact || this.extraForecasts[index] || null;
+  }
 
 // unsubscribe and clear the stored promise so the card can resubscribe later.
 // Previously the promise was kept, so after a disconnect/reconnect (edit mode, view change)
@@ -373,9 +480,7 @@ subscribeForecastEvents() {
 _unsubscribeForecast() {
   const sub = this.forecastSubscriber;
   this.forecastSubscriber = null;
-  // Claude start 2026-12-12
   this._subscribeFailed = false;
-  // Claude end 2026-12-12
   if (sub) {
     Promise.resolve(sub).then((unsub) => {
       if (typeof unsub === 'function') {
@@ -411,7 +516,6 @@ _unsubscribeForecast() {
   }
 
   // a single clock timer, started/stopped here instead of a new setInterval on every render.
-  // Claude start 2026-12-12
   _startClock() {
     if (!this._clockFn) {
       return;
@@ -458,7 +562,6 @@ _unsubscribeForecast() {
     const loc = this._hass && this._hass.locale;
     return loc && loc.time_zone === 'server' && this._hass.config ? this._hass.config.time_zone : undefined;
   }
-  // Claude end 2026-12-12
 
   _stopClock() {
     if (this._clockTimer) {
@@ -481,13 +584,11 @@ _unsubscribeForecast() {
     this._unsubscribeForecast();
     this.cancelAutoscroll();
     this._stopClock();
-    // Claude start 2026-12-12
     if (this._drawFrame) {
       cancelAnimationFrame(this._drawFrame);
       this._drawFrame = null;
     }
     clearTimeout(this._themeTimer);
-    // Claude end 2026-12-12
   }
 
   attachResizeObserver() {
@@ -522,7 +623,6 @@ _unsubscribeForecast() {
     }
   }
 
-// Claude start 2026-12-12
 measureCard() {
   const hacard = this.shadowRoot.querySelector('ha-card');
   // ha-card does not exist before the first full render, and has no width while hidden.
@@ -581,7 +681,6 @@ measureCard() {
   }
   this._scheduleDraw();
 }
-// Claude end 2026-12-12
 ll(str) {
   const selectedLocale = this.config.locale || this.language || 'en';
   // unknown language codes (en-GB, pt-BR, zh-Hans, tr ...) used to throw a TypeError.
@@ -595,7 +694,6 @@ ll(str) {
   return dictionary[str] || locale.en[str] || str;
 }
 
-// Claude start 2026-12-12
 getCardSize() {
   // masonry rows are ~50px; estimate from what the card actually shows
   let height = (this.config && this.config.forecast ? this.config.forecast.chart_height : 180) + 40;
@@ -615,7 +713,6 @@ getCardSize() {
   }
   return Math.max(1, Math.round(height / 50));
 }
-// Claude end 2026-12-12
 
 // sizing hints for the sections dashboard layout (getCardSize only serves masonry).
 getGridOptions() {
@@ -641,7 +738,6 @@ getWeatherIcon(condition, sun) {
   return weatherIcons[condition];
 }
 
-// Claude start 2026-12-12
 // converts a numeric bearing, a numeric string or a compass label (N, NNE ...) to degrees
 _bearingToDegrees(deg) {
   if (typeof deg === 'string') {
@@ -672,7 +768,6 @@ getWindDir(deg) {
   const normalized = ((degrees % 360) + 360) % 360;
   return this.ll('cardinalDirections')[Math.floor((normalized + 11.25) / 22.5) % 16];
 }
-// Claude end 2026-12-12
 
 calculateBeaufortScale(windSpeed, fromUnit) {
   // takes the source unit and no longer throws (an exception here broke the whole render
@@ -763,9 +858,7 @@ async firstUpdated(changedProperties) {
   super.firstUpdated(changedProperties);
   this.measureCard();
   await new Promise(resolve => setTimeout(resolve, 0));
-  // Claude start 2026-12-12
   this._scheduleDraw();
-  // Claude end 2026-12-12
 
   if (this.config.autoscroll) {
     this.autoscroll();
@@ -774,12 +867,10 @@ async firstUpdated(changedProperties) {
 
 
 async updated(changedProperties) {
-  // Claude start 2026-12-12
   // the clock element only exists after render; fill it now instead of waiting for the next tick
   if (this.config && this.config.show_time && this._clockFn) {
     this._clockFn();
   }
-  // Claude end 2026-12-12
   await this.updateComplete;
 
   if (changedProperties.has('config')) {
@@ -788,6 +879,17 @@ async updated(changedProperties) {
     const entityChanged = oldConfig && this.config.entity !== oldConfig.entity;
     const forecastTypeChanged = oldConfig && this.config.forecast.type !== oldConfig.forecast.type;
     const autoscrollChanged = oldConfig && this.config.autoscroll !== oldConfig.autoscroll;
+    const descriptionsChanged = oldConfig &&
+      (this._showForecastDescriptions() !== (
+        oldConfig.forecast?.show_descriptions === true ||
+        oldConfig.forecast?.show_forecast_descriptions === true ||
+        oldConfig.forecast?.show_description === true
+      ) ||
+        this._forecastDescriptionType() !== (
+          oldConfig.forecast?.description_type ||
+          oldConfig.forecast?.forecast_description_type ||
+          'detailed'
+        ));
 
     if (entityChanged || forecastTypeChanged) {
       // forecastSubscriber is a Promise, so the old typeof === 'function' check never
@@ -796,10 +898,16 @@ async updated(changedProperties) {
       this.subscribeForecastEvents();
     }
 
+    if (descriptionsChanged) {
+      this._extraForecastKey = null;
+      this.extraForecasts = [];
+      if (this._showForecastDescriptions()) {
+        this._fetchExtraForecasts();
+      }
+    }
+
     if (this.forecasts && this.forecasts.length) {
-      // Claude start 2026-12-12
       this._scheduleDraw();
-      // Claude end 2026-12-12
     }
 
     if (autoscrollChanged) {
@@ -843,9 +951,7 @@ autoscroll() {
       this.autoscrollTimeout = null;
       // redraw instead of updateChart(); updateChart left the label/tooltip callbacks
       // pointing at the previous hour's data.
-      // Claude start 2026-12-12
       this._scheduleDraw();
-      // Claude end 2026-12-12
       updateChartOncePerHour();
     }, nextHour - now);
   };
@@ -875,17 +981,13 @@ drawChart({ config, language, weather, forecastItems } = this) {
   if (this.forecastChart) {
     this.forecastChart.destroy();
   }
-  // Claude start 2026-12-12
   var tempUnit = (weather && weather.attributes.temperature_unit) || this._hass.config.unit_system.temperature;
-  // Claude end 2026-12-12
   var lengthUnit = this._hass.config.unit_system.length;
   
   var probabilityUnit = '%';
-  // Claude start 2026-12-12
   // use the entity's precipitation unit; only guess from the length unit when it is missing
   var precipUnitRaw = (weather && weather.attributes.precipitation_unit) || (lengthUnit === 'km' ? 'mm' : 'in');
   var precipUnit = this.ll('units')[precipUnitRaw] || precipUnitRaw;
-  // Claude end 2026-12-12
   
   const data = this.computeForecastData();
   const allTemps = data.tempHigh.concat(data.tempLow).filter((v) => v != null);
@@ -901,13 +1003,11 @@ drawChart({ config, language, weather, forecastItems } = this) {
   }
 
   const ctx = canvas.getContext('2d');
-  // Claude start 2026-12-12
   // accessible summary of the chart for screen readers
   if (allTemps.length) {
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', `${this.ll('tempLo')} ${Math.min(...allTemps)}${tempUnit} - ${this.ll('tempHi')} ${Math.max(...allTemps)}${tempUnit}`);
   }
-  // Claude end 2026-12-12
 
   let precipMax;
 
@@ -915,22 +1015,16 @@ drawChart({ config, language, weather, forecastItems } = this) {
     precipMax = 100;
   } else {
     if (config.forecast.type === 'hourly') {
-      // Claude start 2026-12-12
       precipMax = precipUnitRaw === 'in' ? 1 : (precipUnitRaw === 'cm' ? 0.4 : 4);
-      // Claude end 2026-12-12
     } else {
-      // Claude start 2026-12-12
       precipMax = precipUnitRaw === 'in' ? 1 : (precipUnitRaw === 'cm' ? 2 : 20);
-      // Claude end 2026-12-12
     }
   }
 
-  // Claude start 2026-12-12
   // chart.js globals are no longer mutated (they leaked into other cards using chart.js);
   // the same values are passed as per-chart options below.
   const hour12 = this._use12h();
   const timeZone = this._timeZone();
-  // Claude end 2026-12-12
 
   var datasets = [
     {
@@ -974,11 +1068,9 @@ drawChart({ config, language, weather, forecastItems } = this) {
 
         let formattedValue;
         if (precipitationType === 'rainfall') {
-          // Claude start 2026-12-12
           if (typeof rainfall !== 'number') {
             return '';
           }
-          // Claude end 2026-12-12
           if (probability !== undefined && probability !== null && config.forecast.show_probability) {
             formattedValue = `${rainfall > 9 ? Math.round(rainfall) : rainfall.toFixed(1)}${precipUnit}\n${Math.round(probability)}${probabilityUnit}`;
           } else {
@@ -1015,11 +1107,9 @@ drawChart({ config, language, weather, forecastItems } = this) {
 
   if (config.forecast.style === 'style2') {
     datasets[0].datalabels = {
-      // Claude start 2026-12-12
       display: function (context) {
         return context.dataset.data[context.dataIndex] !== null && context.dataset.data[context.dataIndex] !== undefined;
       },
-      // Claude end 2026-12-12
       formatter: function (value, context) {
         return context.dataset.data[context.dataIndex] + '°';
       },
@@ -1035,11 +1125,9 @@ drawChart({ config, language, weather, forecastItems } = this) {
     };
 
     datasets[1].datalabels = {
-      // Claude start 2026-12-12
       display: function (context) {
         return context.dataset.data[context.dataIndex] !== null && context.dataset.data[context.dataIndex] !== undefined;
       },
-      // Claude end 2026-12-12
       formatter: function (value, context) {
         return context.dataset.data[context.dataIndex] + '°';
       },
@@ -1063,13 +1151,11 @@ drawChart({ config, language, weather, forecastItems } = this) {
     },
     options: {
       maintainAspectRatio: false,
-      // Claude start 2026-12-12
       color: textColor,
       elements: {
         line: { fill: false, tension: 0.3, borderWidth: 1.5 },
         point: { radius: 2, hitRadius: 10 },
       },
-      // Claude end 2026-12-12
       animation: config.forecast.disable_animation === true ? { duration: 0 } : {},
       layout: {
         autoPadding: false,
@@ -1097,29 +1183,23 @@ drawChart({ config, language, weather, forecastItems } = this) {
                   var datetime = this.getLabelForValue(value);
                   var dateObj = new Date(datetime);
         
-                  // Claude start 2026-12-12
                   var timeFormatOptions = {
                       hour12: hour12,
                       hour: 'numeric',
                       timeZone: timeZone
                   };
-                  // Claude end 2026-12-12
 
                   var time = dateObj.toLocaleTimeString(language, timeFormatOptions);
 
                   //if (dateObj.getHours() === 0 && dateObj.getMinutes() === 0 && config.forecast.type === 'hourly') {
                   if (config.forecast.type === 'hourly') {
-                      // Claude start 2026-12-12
                       var date = dateObj.toLocaleString(language, { weekday: 'short', timeZone: timeZone }).toUpperCase();
-                      // Claude end 2026-12-12
                       time = time.replace('a.m.', 'AM').replace('p.m.', 'PM');
                       return [date, time];
                   }
 
                   if (config.forecast.type !== 'hourly') {
-                      // Claude start 2026-12-12
                       var weekday = dateObj.toLocaleString(language, { weekday: 'short', timeZone: timeZone }).toUpperCase();
-                      // Claude end 2026-12-12
                       return weekday;
                   }
 
@@ -1159,9 +1239,7 @@ drawChart({ config, language, weather, forecastItems } = this) {
           display: false,
         },
         datalabels: {
-          // Claude start 2026-12-12
           display: (context) => context.dataset.data[context.dataIndex] !== null && context.dataset.data[context.dataIndex] !== undefined,
-          // Claude end 2026-12-12
           backgroundColor: backgroundColor,
           borderColor: context => context.dataset.backgroundColor,
           borderRadius: 0,
@@ -1188,10 +1266,8 @@ drawChart({ config, language, weather, forecastItems } = this) {
                 weekday: 'short',
                 hour: 'numeric',
                 minute: 'numeric',
-                // Claude start 2026-12-12
                 hour12: hour12,
                 timeZone: timeZone,
-                // Claude end 2026-12-12
               });
             },
             label: function (context) {
@@ -1239,7 +1315,6 @@ computeForecastData({ config, forecastItems } = this) {
       }
     } else {
       dateTime.push(d.datetime);
-      // Claude start 2026-12-12
       tempHigh.push(d.temperature);
       // always push so tempLow stays index-aligned with the labels (null = no value)
       tempLow.push(typeof d.templow === 'number' ? d.templow : null);
@@ -1252,7 +1327,6 @@ computeForecastData({ config, forecastItems } = this) {
           tempLow[i] = Math.round(tempLow[i]);
         }
       }
-      // Claude end 2026-12-12
     }
     if (config.forecast.precipitation_type === 'probability') {
       if (typeof d.precipitation_probability == 'number') {
@@ -1416,11 +1490,41 @@ updateChart({ forecasts, forecastChart } = this) {
           max-width: 100%;
         }
         .conditions {
+          position: relative;
           display: flex;
           justify-content: space-around;
           align-items: center;
           padding: 0px 10px 0px 10px;
           cursor: pointer;
+        }
+        .forecast-item {
+          display: flex;
+          min-width: 0;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+        .forecast-description {
+          position: fixed;
+          z-index: 10;
+          max-height: 40vh;
+          box-sizing: border-box;
+          overflow-y: auto;
+          pointer-events: none;
+          padding: 8px;
+          border-radius: 6px;
+          background: var(--card-background-color, var(--ha-card-background, white));
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+          color: var(--secondary-text-color);
+          font-size: ${config.forecast.labels_font_size}px;
+          line-height: 1.25;
+          text-align: center;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .forecast-item:focus-visible {
+          outline: 1px solid var(--primary-color);
+          outline-offset: 2px;
         }
         .wind-details {
           display: flex;
@@ -1483,6 +1587,11 @@ updateChart({ forecasts, forecastChart } = this) {
             ${this.renderForecastConditionIcons()}
             ${this.renderWind()}
           </div>
+            ${this.activeForecastDescription ? html`
+              <div class="forecast-description" style="${this.forecastTooltipStyle}">
+                ${this.activeForecastDescription}
+              </div>
+            ` : ''}
           ${this.renderLastUpdated()}
         </div>
       </ha-card>
@@ -1493,9 +1602,7 @@ renderMain({ config, sun, weather, temperature, feels_like, description } = this
   if (config.show_main === false)
     return html``;
 
-  // Claude start 2026-12-12
   const use12HourFormat = this._use12h();
-  // Claude end 2026-12-12
   const showTime = config.show_time;
   const showDay = config.show_day;
   const showDate = config.show_date;
@@ -1529,17 +1636,11 @@ renderMain({ config, sun, weather, temperature, feels_like, description } = this
       hour: 'numeric',
       minute: 'numeric',
       second: showSeconds ? 'numeric' : undefined,
-      // Claude start 2026-12-12
       timeZone: this._timeZone()
-      // Claude end 2026-12-12
     };
     const currentTime = currentDate.toLocaleTimeString(this.language, timeOptions);
-    // Claude start 2026-12-12
     const currentDayOfWeek = currentDate.toLocaleString(this.language, { weekday: 'long', timeZone: this._timeZone() }).toUpperCase();
-    // Claude end 2026-12-12
-    // Claude start 2026-12-12
     const currentDateFormatted = currentDate.toLocaleDateString(this.language, { month: 'long', day: 'numeric', timeZone: this._timeZone() });
-    // Claude end 2026-12-12
 
     const mainDiv = this.shadowRoot.querySelector('.main');
     if (mainDiv) {
@@ -1724,16 +1825,12 @@ renderSun({ sun, language, config } = this) {
     return html``;
   }
 
-  // Claude start 2026-12-12
   const use12HourFormat = this._use12h();
-  // Claude end 2026-12-12
   const timeOptions = {
     hour12: use12HourFormat,
     hour: 'numeric',
     minute: 'numeric',
-    // Claude start 2026-12-12
     timeZone: this._timeZone()
-    // Claude end 2026-12-12
   };
 
   return html`
@@ -1754,7 +1851,7 @@ renderForecastConditionIcons({ config, forecastItems, sun } = this) {
 
   return html`
     <div class="conditions" @click="${(e) => this.showMoreInfo(config.entity)}">
-      ${forecast.map((item) => {
+      ${forecast.map((item, index) => {
         const forecastTime = new Date(item.datetime);
         // without a sun.sun entity there is no sunrise/sunset; treat every period as daytime.
         const sunriseTime = new Date(sun ? sun.attributes.next_rising : 0);
@@ -1773,12 +1870,10 @@ renderForecastConditionIcons({ config, forecastItems, sun } = this) {
 
         let isDayTime;
 
-        // Claude start 2026-12-12
         if (typeof item.is_daytime === 'boolean') {
           // twice_daily forecasts report day/night directly
           isDayTime = item.is_daytime;
         } else if (!sun || config.forecast.type === 'daily') {
-        // Claude end 2026-12-12
           // For daily forecast, assume it's day time
           isDayTime = true;
         } else {
@@ -1795,17 +1890,27 @@ renderForecastConditionIcons({ config, forecastItems, sun } = this) {
           const iconSrc = config.animated_icons ?
             `${this.baseIconPath}${weatherIcons[condition]}.svg` :
             `${this.config.icons}${weatherIcons[condition]}.svg`;
-          // Claude start 2026-12-12
           iconHtml = html`<img class="icon" src="${iconSrc}" alt="${this.ll(condition)}">`;
-          // Claude end 2026-12-12
         } else {
-          // Claude start 2026-12-12
           iconHtml = html`<ha-icon title="${this.ll(condition)}" icon="${this.getWeatherIcon(condition, sun ? sun.state : undefined)}"></ha-icon>`;
-          // Claude end 2026-12-12
+        }
+
+        let description = '';
+        if (this._showForecastDescriptions()) {
+          const extra = this._getExtraForecast(item, index);
+          description = this._forecastDescriptionType() === 'short'
+            ? extra?.short_description
+            : extra?.detailed_description || extra?.short_description;
         }
 
         return html`
-          <div class="forecast-item">
+          <div
+            class="forecast-item"
+            tabindex="${description ? '0' : '-1'}"
+            @pointerenter="${(event) => this._showForecastTooltip(event, description)}"
+            @pointerleave="${(event) => this._hideForecastTooltip(event)}"
+            @click="${(event) => this._toggleForecastTooltip(event, description)}"
+          >
             ${iconHtml}
           </div>
         `;

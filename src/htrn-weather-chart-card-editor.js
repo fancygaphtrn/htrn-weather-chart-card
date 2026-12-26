@@ -107,6 +107,24 @@ const FORECAST_SCHEMA = [
     selector: { boolean: {} },
   },
   {
+    name: 'show_descriptions',
+    title: 'Show NWS Forecast Descriptions',
+    selector: { boolean: {} },
+  },
+  {
+    name: 'description_type',
+    title: 'Forecast Description Type',
+    selector: {
+      select: {
+        mode: 'list',
+        options: [
+          { value: 'detailed', label: 'Detailed' },
+          { value: 'short', label: 'Short' },
+        ],
+      },
+    },
+  },
+  {
     name: 'show_wind_forecast',
     title: 'Show Wind Forecast',
     selector: { boolean: {} },
@@ -201,7 +219,6 @@ const UNITS_SCHEMA = [
 const ALT_SCHEMA = [
   { name: 'temp', title: 'Alternative temperature sensor', selector: { entity: { domain: 'sensor' } } },
   { name: 'feels_like', title: 'Alternative feels like temperature sensor', selector: { entity: { domain: 'sensor' } } },
-  { name: 'description', title: 'Alternative weather description sensor', selector: { entity: { domain: 'sensor' } } },
   { name: 'press', title: 'Alternative pressure sensor', selector: { entity: { domain: 'sensor' } } },
   { name: 'humid', title: 'Alternative humidity sensor', selector: { entity: { domain: 'sensor' } } },
   { name: 'uv', title: 'Alternative UV index sensor', selector: { entity: { domain: 'sensor' } } },
@@ -417,6 +434,8 @@ class HTRNWeatherChartCardEditor extends LitElement {
 
     newConfig.forecast.condition_icons = data.condition_icons !== false;
     newConfig.forecast.show_wind_forecast = data.show_wind_forecast !== false;
+    newConfig.forecast.show_descriptions = Boolean(data.show_descriptions);
+    newConfig.forecast.description_type = data.description_type || 'detailed';
     newConfig.forecast.round_temp = Boolean(data.round_temp);
     newConfig.forecast.disable_animation = Boolean(data.disable_animation);
     newConfig.forecast.precipitation_type = data.precipitation_type || 'rainfall';
@@ -519,7 +538,6 @@ class HTRNWeatherChartCardEditor extends LitElement {
     const unitsConfig = this._config.units || {};
 
     const hasApparentTemp = this._hasAttribute('apparent_temperature', 'feels_like');
-    const hasDescription = this._hasAttribute('description', 'description');
     const hasUvIndex = this._hasAttribute('uv_index', 'uv');
     const hasDewpoint = this._hasAttribute('dew_point', 'dew_point');
     const hasWindGust = this._hasAttribute('wind_gust_speed', 'wind_gust_speed');
@@ -543,6 +561,8 @@ class HTRNWeatherChartCardEditor extends LitElement {
     const forecastData = {
       condition_icons: forecastConfig.condition_icons !== false,
       show_wind_forecast: forecastConfig.show_wind_forecast !== false,
+      show_descriptions: forecastConfig.show_descriptions === true,
+      description_type: forecastConfig.description_type || 'detailed',
       round_temp: forecastConfig.round_temp === true,
       disable_animation: forecastConfig.disable_animation === true,
       precipitation_type: forecastConfig.precipitation_type || 'rainfall',
@@ -594,7 +614,7 @@ class HTRNWeatherChartCardEditor extends LitElement {
         <div class="page-container ${this.currentPage === 'card' ? 'active' : ''}">
           ${this._renderSwitch('Show Main', 'show_main', true)}
           ${hasApparentTemp ? this._renderSwitch('Show Feels Like Temperature', 'show_feels_like', false) : ''}
-          ${hasDescription ? this._renderSwitch('Show Weather Description', 'show_description', false) : ''}
+          ${this._renderSwitch('Show Weather Description', 'show_description', false)}
           ${this._renderSwitch('Show Current Temperature', 'show_temperature', true)}
           ${this._renderSwitch('Show Current Weather Condition', 'show_current_condition', true)}
           ${this._renderSwitch('Show Attributes', 'show_attributes', true)}

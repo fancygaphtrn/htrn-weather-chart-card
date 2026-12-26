@@ -54,7 +54,6 @@ lovelace:
 | dew_point | string | none | An entity_id for a custom dew point sensor. |
 | wind_gust_speed | string | none | An entity_id for a custom wind gust speed sensor. |
 | visibility | string | none | An entity_id for a custom visibility sensor. |
-| description | string | none | An entity_id for a custom weather description sensor. |
 | title | string | none | Card title. |
 | show_main | boolean | true | Show or hide the section with current condition and temperature. |
 | show_temperature | boolean | true | Show or hide the current temperature. |
@@ -73,7 +72,7 @@ lovelace:
 | show_dew_point | boolean | false | Show or hide dew point. |
 | show_wind_gust_speed | boolean | false | Show or hide wind gust speed. |
 | show_visibility | boolean | false | Show or hide visibility. |
-| show_description | boolean | false | Show or hide the weather description. |
+| show_description | boolean | false | Show or hide the weather description. NWS only also requires forcast show_descriptions|
 | show_last_changed | boolean | false | Show or hide when data last changed. |
 | use_12hour_format | boolean | false | Display time in 12-hour format (AM/PM). |
 | icons | string | none | Path to custom svg icons, for example `/local/weather-icons/`. |
@@ -107,6 +106,8 @@ lovelace:
 | chart_height | number | 180 | Forecast chart height. |
 | condition_icons | boolean | true | Show or hide forecast condition icons. |
 | show_wind_forecast | boolean | true | Show or hide wind forecast. |
+| show_descriptions | boolean | false | Show extra NWS forecast descriptions using `nws.get_forecasts_extra` when hovering over or touching a forecast condition. |
+| description_type | string | detailed | NWS description text to show: `detailed` or `short`. Detailed text falls back to short text. |
 | round_temp | boolean | false | Round the forecast temperatures. |
 | style | string | style1 | Chart style: `style1` or `style2`. |
 | type | string | daily | Forecast type: `twice_daily`, `daily` or `hourly` (if available). |
@@ -157,6 +158,17 @@ show_attributes: false
 forecast:
   condition_icons: false
   show_wind_forecast: false
+```
+
+NWS forecast descriptions:
+
+```yaml
+type: custom:htrn-weather-chart-card
+entity: weather.my_nws_location
+forecast:
+  type: twice_daily
+  show_descriptions: true
+  description_type: detailed
 ```
 
 Custom units:
